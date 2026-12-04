@@ -1,0 +1,18 @@
+<%- include('auth_header') %>
+<p class="eyebrow">WELCOME BACK</p>
+<h1>Login pengguna</h1>
+<p>Masuk untuk melihat dashboard dan informasi akunmu.</p>
+<% if (error) { %><p class="auth-error"><%= error %></p><% } %>
+<form method="post">
+  <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+  <label for="username">Username</label>
+  <input id="username" name="username" autocomplete="username" required>
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required>
+  <div class="auth-actions">
+    <button type="submit">Login</button>
+    <a href="/register/">Daftar pengguna</a>
+    <a href="/staff-login/">Login admin</a>
+  </div>
+</form>
+<%- include('auth_footer') %>

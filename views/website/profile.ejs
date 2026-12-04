@@ -1,0 +1,29 @@
+<%- include('auth_header') %>
+<p class="eyebrow">ADMIN ACCOUNT</p>
+<h1><%= heading %></h1>
+<p>Perbarui informasi akun admin yang sedang login.</p>
+<form method="post">
+  <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+
+  <label for="id_first_name">Nama depan</label>
+  <input id="id_first_name" name="first_name" type="text" maxlength="150" value="<%= values.first_name %>">
+  <% errors.first_name.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+
+  <label for="id_last_name">Nama belakang</label>
+  <input id="id_last_name" name="last_name" type="text" maxlength="150" value="<%= values.last_name %>">
+  <% errors.last_name.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+
+  <label for="id_email">Email</label>
+  <input id="id_email" name="email" type="email" value="<%= values.email %>">
+  <% errors.email.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+
+  <label for="id_phone">Nomor telepon / WhatsApp</label>
+  <input id="id_phone" name="phone" type="text" maxlength="40" value="<%= values.phone %>">
+  <% errors.phone.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+
+  <div class="auth-actions">
+    <button type="submit">Simpan profil admin</button>
+    <a href="<%= back_url %>">Kembali ke dashboard</a>
+  </div>
+</form>
+<%- include('auth_footer') %>

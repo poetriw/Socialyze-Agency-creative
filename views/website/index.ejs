@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Socialyze Creative Agency — branding, social media management, dan content creation.">
+  <title>SOCIALYZE — Creative Agency</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/website/style.css">
+  <% if (midtransConfigured && midtransClientKey) { %>
+    <script src="<%= midtransSnapScriptUrl %>" data-client-key="<%= midtransClientKey %>"></script>
+  <% } %>
+  <style>
+    .payment-return-banner {
+      background: #430709;
+      padding: 14px clamp(16px, 4vw, 48px) 4px;
+      position: relative;
+      z-index: 15;
+    }
+    .payment-return-banner[hidden] { display: none; }
+    .payment-return-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 22px;
+      border-radius: 14px;
+      background: #5c0b0e;
+      color: #fff8ca;
+      border: 1.5px solid #d5de85;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .payment-return-copy { display: flex; flex-direction: column; gap: 4px; max-width: 680px; }
+    .payment-return-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: #d5de85;
+      margin: 0;
+    }
+    .payment-return-copy strong { font-size: 17px; color: #fff8ca; }
+    .payment-return-copy p { margin: 0; font-size: 13.5px; color: rgba(255, 248, 202, 0.88); }
+    .payment-return-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .payment-return-close {
+      background: transparent;
+      border: 1px solid rgba(255, 248, 202, 0.35);
+      color: #fff8ca;
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .payment-return-close:hover { background: rgba(255, 248, 202, 0.14); }
+
+    .order-hub-fab {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 45;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 18px;
+      border-radius: 999px;
+      border: 2px solid #d5de85;
+      background: #430709;
+      color: #fff8ca;
+      font: 600 14px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+      box-shadow: 0 14px 32px rgba(67, 7, 9, 0.35);
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    .order-hub-fab:hover { transform: translateY(-2px); background: #6b0b0d; }
+    .order-hub-fab-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #d5de85;
+      flex-shrink: 0;
+    }
+
+    #orderHubModal {
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(34, 4, 5, 0.82);
+    }
+    #orderHubModal .order-hub-modal {
+      width: min(580px, 95vw);
+      max-width: 580px;
+      height: auto;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 26px;
+      background: #fffdf0;
+      color: #430709;
+      border-radius: 20px;
+      border: 1px solid #e2d6ae;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+      overflow: hidden;
+      position: relative;
+      margin: auto;
+    }
+    #orderHubModal .modal-close {
+      position: absolute;
+      right: 16px;
+      top: 16px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #430709;
+      color: #fff8ca;
+      border: 0;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    #orderHubModal .modal-close:hover { background: #6b0b0d; }
+    .hub-head {
+      padding-bottom: 12px;
+      padding-right: 40px;
+      border-bottom: 1px solid #e6dab5;
+      margin-bottom: 12px;
+    }
+    .hub-head h2 { margin: 2px 0 4px; font-size: 24px; line-height: 1.1; }
+    .hub-head p { margin: 0; font-size: 13.5px; color: #6b4e48; }
+    .hub-scroll { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
+
+    .hub-lookup-form { display: flex; flex-direction: column; gap: 12px; }
+    .hub-lookup-form[hidden], #hubOrderView[hidden] { display: none !important; }
+    .hub-lookup-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #430709; }
+    .hub-lookup-form input {
+      padding: 11px 13px;
+      border: 1px solid #d7caa1;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #430709;
+      font: 400 14px 'Space Grotesk', sans-serif;
+    }
+    .hub-error {
+      background: #f8d4d4;
+      color: #7e1515;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin: 0;
+    }
+    .hub-error[hidden] { display: none; }
+
+    .hub-order-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #f7f0d2;
+      border: 1px solid #e2d6ae;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .hub-ref-code { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 600; color: #6b0b0d; }
+    .hub-order-meta { font-size: 13px; color: #5c433e; }
+    .hub-switch-btn {
+      background: transparent;
+      border: 1px solid #430709;
+      color: #430709;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font: 600 12px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+    }
+    .hub-switch-btn:hover { background: #430709; color: #fff8ca; }
+
+    .hub-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .hub-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #efe7c7;
+      color: #430709;
+    }
+    .hub-badge-done { background: #d5de85; color: #2b3406; }
+    .hub-badge-warn { background: #fce8b2; color: #6c4600; }
+    .hub-badge-danger { background: #f8d4d4; color: #7e1515; }
+
+    .hub-stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .hub-step {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #f3ecd0;
+      border: 1px solid #e2d6ae;
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      color: #7c645a;
+      text-align: center;
+    }
+    .hub-step.is-active {
+      background: #430709;
+      color: #fff8ca;
+      border-color: #430709;
+    }
+    .hub-step.is-done {
+      background: #d5de85;
+      color: #2b3406;
+      border-color: #c2ce6d;
+      font-weight: 600;
+    }
+
+    .hub-completion-card {
+      border-radius: 14px;
+      padding: 15px 16px;
+      background: #f7f0d2;
+      border: 1px solid #e2d6ae;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hub-completion-card.is-complete {
+      background: #d5de85;
+      border-color: #b7c45e;
+      color: #2b3406;
+    }
+    .hub-completion-card.is-cancelled {
+      background: #f8d4d4;
+      border-color: #e4a7a7;
+      color: #7e1515;
+    }
+    .hub-completion-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      font-weight: 600;
+      margin: 0;
+    }
+    .hub-completion-card p { margin: 0; font-size: 14px; line-height: 1.5; }
+    .hub-deliverable-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #430709;
+      color: #fff8ca;
+      text-decoration: none;
+      font: 600 13px 'Space Grotesk', sans-serif;
+      align-self: flex-start;
+    }
+    .hub-deliverable-link:hover { background: #6b0b0d; }
+    .hub-deliverable-link[hidden], #hubCompletedAt[hidden] { display: none !important; }
+
+    .hub-chat-box {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #e2d6ae;
+      border-radius: 14px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .hub-chat-bar {
+      padding: 10px 14px;
+      background: #430709;
+      color: #fff8ca;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .hub-chat-bar small {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: #d5de85;
+      font-weight: 400;
+    }
+    .hub-chat-messages {
+      height: 210px;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #fffdf5;
+    }
+    .hub-chat-empty {
+      margin: auto;
+      text-align: center;
+      font-size: 13px;
+      color: #7c645a;
+    }
+    .hub-msg {
+      max-width: 84%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      word-break: break-word;
+    }
+    .hub-msg-client {
+      align-self: flex-end;
+      background: #6b0b0d;
+      color: #fff8ca;
+      border-bottom-right-radius: 4px;
+    }
+    .hub-msg-admin {
+      align-self: flex-start;
+      background: #f4eccb;
+      color: #430709;
+      border: 1px solid #e2d6ae;
+      border-bottom-left-radius: 4px;
+    }
+    .hub-msg-meta {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      opacity: 0.78;
+    }
+    .hub-chat-form {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      border-top: 1px solid #ece2be;
+      background: #fffdf0;
+    }
+    .hub-chat-form input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #d7caa1;
+      border-radius: 10px;
+      font: 400 14px 'Space Grotesk', sans-serif;
+      color: #430709;
+      background: #ffffff;
+    }
+    .hub-chat-form button {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 0;
+      background: #d5de85;
+      color: #430709;
+      font: 700 13px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+    }
+    .hub-chat-form button:hover { background: #c5d16b; }
+    @media (max-width: 600px) {
+      .payment-return-banner { margin: 0; padding: 12px 14px 4px; }
+      .order-hub-fab { right: 14px; bottom: 14px; padding: 11px 15px; font-size: 13px; }
+      #orderHubModal .order-hub-modal { padding: 18px; }
+    }
+
+    /* Midtrans Snap Payment Sheet Modal — SOCIALYZE Red Palette */
+    #midtransPaymentModal {
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(34, 4, 5, 0.82);
+    }
+    #midtransPaymentModal .mt-modal {
+      width: min(460px, 95vw);
+      max-width: 460px;
+      height: auto;
+      max-height: 92vh;
+      padding: 0;
+      margin: auto;
+      background: #fffdf0;
+      color: #430709;
+      border: 1px solid #e2d6ae;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+      position: relative;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+    }
+    #midtransPaymentModal .modal-close {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 248, 202, 0.14);
+      color: #fff8ca;
+      border: 1px solid rgba(255, 248, 202, 0.28);
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    #midtransPaymentModal .modal-close:hover { background: rgba(255, 248, 202, 0.28); }
+    .mt-header {
+      background: linear-gradient(135deg, #430709 0%, #6b0b0d 100%);
+      color: #fff8ca;
+      padding: 20px 22px 18px;
+    }
+    .mt-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-right: 36px;
+    }
+    .mt-logo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      color: #fff8ca;
+    }
+    .mt-logo-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: #d5de85;
+      display: inline-block;
+    }
+    .mt-env-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(213, 222, 133, 0.18);
+      color: #d5de85;
+      border: 1px solid rgba(213, 222, 133, 0.42);
+    }
+    .mt-amount-label {
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      color: rgba(255, 248, 202, 0.75);
+      margin: 0 0 2px;
+    }
+    .mt-amount {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff8ca;
+      margin: 0;
+    }
+    .mt-order-sub {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: rgba(255, 248, 202, 0.86);
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 248, 202, 0.16);
+    }
+    .mt-order-sub code {
+      font-family: 'DM Mono', monospace;
+      font-size: 11.5px;
+      color: #d5de85;
+    }
+    .mt-body {
+      padding: 18px 22px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #f7f0d2;
+    }
+    .mt-step[hidden] { display: none !important; }
+    .mt-section-title {
+      font-size: 12px;
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.08em;
+      color: #6b4e48;
+      margin: 0 0 4px;
+    }
+    .mt-channel-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mt-channel-btn {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid #dfd3a7;
+      background: #fffdf0;
+      color: #430709;
+      cursor: pointer;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+    }
+    .mt-channel-btn:hover {
+      border-color: #6b0b0d;
+      box-shadow: 0 6px 18px rgba(107, 11, 13, 0.14);
+      transform: translateY(-1px);
+    }
+    .mt-channel-btn strong { display: block; font-size: 14px; color: #430709; }
+    .mt-channel-btn small { display: block; font-size: 12px; color: #6b4e48; margin-top: 2px; }
+    .mt-channel-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #f0e7c4;
+      color: #6b0b0d;
+      white-space: nowrap;
+    }
+    .mt-back-btn {
+      align-self: flex-start;
+      background: transparent;
+      border: 0;
+      color: #6b0b0d;
+      font: 600 13px 'Space Grotesk', sans-serif;
+      padding: 0;
+      cursor: pointer;
+    }
+    .mt-pay-box {
+      background: #fffdf0;
+      border: 1px solid #dfd3a7;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+    .mt-pay-box strong { font-size: 15px; color: #430709; }
+    .mt-pay-box p { margin: 0; font-size: 13px; color: #5c433e; line-height: 1.5; }
+    .mt-qr-frame {
+      width: 176px;
+      height: 176px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid #dfd3a7;
+      background: #ffffff;
+      display: grid;
+      place-items: center;
+    }
+    .mt-va-box {
+      width: 100%;
+      background: #f7f0d2;
+      border: 1px dashed #6b0b0d;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: 'DM Mono', monospace;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #430709;
+    }
+    .mt-primary-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 10px;
+      border: 0;
+      background: #6b0b0d;
+      color: #fff8ca;
+      font: 700 14px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+    .mt-primary-btn:hover { background: #430709; }
+    .mt-primary-btn:disabled { opacity: 0.6; cursor: wait; }
+    .mt-cancel-btn {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #cbbd91;
+      background: transparent;
+      color: #5c433e;
+      font: 600 13px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+    }
+    .mt-cancel-btn:hover { background: #ece2bd; }
+    .mt-error {
+      background: #f8d4d4;
+      color: #7e1515;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin: 0;
+    }
+    .mt-error[hidden] { display: none; }
+    .mt-success-box {
+      padding: 20px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .mt-success-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #d5de85;
+      color: #430709;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .mt-footer-note {
+      padding: 10px 22px;
+      background: #efe6c6;
+      border-top: 1px solid #dfd3a7;
+      font-size: 11px;
+      color: #5c433e;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Articles Section & Reader Modal */
+    .articles-section {
+      padding-top: 84px;
+      padding-bottom: 84px;
+    }
+    .article-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 26px 0 30px;
+    }
+    .article-filter-btn {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(67, 7, 9, 0.25);
+      background: transparent;
+      color: #430709;
+      font: 500 13px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .article-filter-btn:hover,
+    .article-filter-btn.active {
+      background: #6b0b0d;
+      color: #fff8ca;
+      border-color: #6b0b0d;
+    }
+    .article-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .article-card {
+      background: #fffdf0;
+      border: 1px solid #e2d6ae;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 28px rgba(67, 7, 9, 0.06);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .article-card[hidden] { display: none !important; }
+    .article-card:hover {
+      transform: translateY(-4px);
+      border-color: #6b0b0d;
+      box-shadow: 0 18px 36px rgba(67, 7, 9, 0.12);
+    }
+    .article-cover {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #430709;
+      overflow: hidden;
+    }
+    .article-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .article-card:hover .article-cover img { transform: scale(1.04); }
+    .article-cat-tag {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #430709;
+      color: #d5de85;
+      font: 500 11px 'DM Mono', monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .article-card-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .article-meta-line {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: #7d5b52;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .article-card h3 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.25;
+      color: #430709;
+      letter-spacing: -0.02em;
+    }
+    .article-card p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #5c433e;
+      flex: 1;
+    }
+    .article-read-btn {
+      margin-top: 8px;
+      align-self: flex-start;
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid #430709;
+      background: transparent;
+      color: #430709;
+      font: 600 13px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .article-read-btn:hover {
+      background: #6b0b0d;
+      border-color: #6b0b0d;
+      color: #fff8ca;
+    }
+    .article-empty {
+      background: #fffdf0;
+      border: 1px dashed #d7caa1;
+      border-radius: 16px;
+      padding: 36px 24px;
+      text-align: center;
+      color: #6b4e48;
+      grid-column: 1 / -1;
+    }
+    #articleModal {
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(34, 4, 5, 0.84);
+    }
+    #articleModal .article-reader-modal {
+      width: min(720px, 95vw);
+      max-width: 720px;
+      height: auto;
+      max-height: 92vh;
+      padding: 0;
+      margin: auto;
+      position: relative;
+      background: #fffdf0;
+      color: #430709;
+      border-radius: 20px;
+      border: 1px solid #e2d6ae;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    #articleModal .modal-close {
+      position: absolute;
+      right: 16px;
+      top: 16px;
+      z-index: 5;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #430709;
+      color: #fff8ca;
+      border: 1px solid rgba(255, 248, 202, 0.25);
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    #articleModal .modal-close:hover { background: #6b0b0d; }
+    .article-reader-scroll {
+      overflow-y: auto;
+      flex: 1;
+    }
+    .article-reader-hero {
+      width: 100%;
+      height: 250px;
+      background: #430709;
+      overflow: hidden;
+    }
+    .article-reader-hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .article-reader-content {
+      padding: 26px 30px 30px;
+    }
+    .article-reader-tags {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .article-reader-cat {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #6b0b0d;
+      color: #fff8ca;
+      text-transform: uppercase;
+    }
+    .article-reader-meta {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: #7d5b52;
+    }
+    .article-reader-content h2 {
+      margin: 0 0 16px;
+      font-size: clamp(24px, 3vw, 32px);
+      line-height: 1.18;
+      color: #430709;
+      letter-spacing: -0.02em;
+    }
+    .article-reader-body {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      font-size: 15.5px;
+      line-height: 1.75;
+      color: #3c2420;
+    }
+    .article-reader-body p { margin: 0; }
+    .article-reader-footer {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid #e6dab5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 960px) {
+      .article-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .article-grid { grid-template-columns: 1fr; }
+      .article-reader-content { padding: 20px; }
+      .article-reader-hero { height: 190px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="Socialyze beranda">
+      <img src="/static/website/images/logo.png" alt="SOCIALYZE Creative Agency">
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Buka menu" aria-expanded="false">☰</button>
+    <nav class="nav" id="mainNav">
+      <a href="#services">Layanan</a>
+      <a href="#portfolio">Portofolio</a>
+      <a href="#packages">Paket</a>
+      <a href="#articles">Artikel</a>
+      <a href="#faq">FAQ</a>
+      <a href="#about">Tentang</a>
+      <a href="/login/">Login</a>
+      <a href="/register/">Daftar</a>
+      <a class="nav-cta" href="#packages">Pesan Layanan ↗</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="payment-return-banner" id="paymentReturnBanner" role="status" hidden>
+      <div class="payment-return-inner">
+        <div class="payment-return-copy">
+          <p class="payment-return-eyebrow" id="paymentBannerEyebrow">PEMBAYARAN TERCATAT</p>
+          <strong id="paymentBannerTitle">Pesanan kamu telah diterima!</strong>
+          <p id="paymentBannerDesc">Kode pesanan <span id="paymentBannerRef">SOC-000000</span>. Pantau penyelesaian layanan dan hubungi tim Socialyze melalui Live Chat kapan saja.</p>
+        </div>
+        <div class="payment-return-actions">
+          <button type="button" class="button button-lime" id="paymentBannerOpenHub">Info &amp; Live Chat Pesanan ↗</button>
+          <button type="button" class="payment-return-close" id="paymentBannerClose" aria-label="Tutup notifikasi">×</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="hero section" id="home">
+      <div class="hero-copy reveal">
+        <p class="eyebrow"><span class="dot"></span> STRATEGY · DESIGN · SOCIAL</p>
+        <h1>Make your brand<br><em>impossible</em> to ignore.</h1>
+        <p class="hero-desc"> Kami mendampingi UMKM tampil percaya diri dengan strategi kreatif, visual kuat, dan konten berdampak.</p>
+        <div class="hero-actions">
+          <a class="button button-lime" href="#packages">Lihat Paket Kami <span>↗</span></a>
+          <a class="text-link" href="#portfolio">Jelajahi karya <span>↓</span></a>
+        </div>
+        <div class="hero-note"><span>✳</span><p>BUILT FOR BOLD IDEAS<br><b>Est. 2026 · Makassar</b></p></div>
+      </div>
+
+      <div class="hero-art reveal" aria-label="Komposisi seni 3D Socialyze">
+        <canvas class="hero-3d-canvas" id="hero3DCanvas" aria-hidden="true"></canvas>
+        <div class="art-top"><span>CREATIVE DEPT.</span><span>NO. 026</span></div>
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="art-sticker">BUILD<br>YOUR<br><i>BRAND!</i></div>
+        <div class="art-sun">✳</div>
+        <div class="art-bottom"><span>BRAND<br>STUDIO</span><b>SC®</b><span>GOOD IDEAS<br>TRAVEL FAR.</span></div>
+      </div>
+    </section>
+
+    <div class="ticker" aria-label="Layanan Socialyze">
+      <div class="ticker-track">BRANDING ✳ SOCIAL MEDIA ✳ CONTENT CREATION ✳ CREATIVE STRATEGY ✳ BRANDING ✳ SOCIAL MEDIA ✳ CONTENT CREATION ✳ CREATIVE STRATEGY ✳</div>
+    </div>
+
+    <section class="section services-section" id="services">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">WHAT WE DO / 01</p>
+          <h2>Good ideas.<br><em>Great execution.</em></h2>
+        </div>
+        <p>Kami merancang pengalaman brand yang terasa relevan, konsisten, dan mudah diingat.</p>
+      </div>
+      <div class="service-grid">
+        <% (services || []).forEach(function(svc) { %>
+          <article class="service-card<%= svc.theme === 'lime' ? ' service-card-lime' : '' %> reveal">
+            <span class="card-number"><%= svc.code %></span>
+            <div class="service-icon"><%= svc.icon %></div>
+            <h3><%= svc.title %></h3>
+            <p><%= svc.description %></p>
+            <a href="#packages">Explore service ↗</a>
+          </article>
+        <% }) %>
+      </div>
+    </section>
+
+    <section class="section portfolio-section" id="portfolio">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">SELECTED WORK / 02</p>
+          <h2>Proof, not<br><em>promises.</em></h2>
+        </div>
+        <p>Beberapa contoh karya untuk menunjukkan arah visual yang bisa kami kembangkan bersama brand kamu.</p>
+      </div>
+      <div class="portfolio-filters" role="group" aria-label="Filter portofolio">
+        <button class="filter-button active" data-filter="all">Semua karya</button>
+        <button class="filter-button" data-filter="branding">Branding</button>
+        <button class="filter-button" data-filter="social">Social media</button>
+        <button class="filter-button" data-filter="content">Content</button>
+      </div>
+      <div class="portfolio-grid" id="portfolioGrid">
+        <button class="portfolio-item portfolio-one reveal" data-category="branding" data-title="Bold Identity" data-description="Eksplorasi identitas visual dengan karakter tegas dan palet warna berani." data-image="/static/website/images/porto-1.jpg">
+          <span class="portfolio-image"><img src="/static/website/images/porto-1.jpg" alt="Contoh karya branding 1" onerror="this.parentElement.classList.add('placeholder');this.remove()"><span class="placeholder-label">STUDIO<br>01</span></span>
+          <span class="portfolio-meta"><span><b>Bold Identity</b><small>BRANDING / 2026</small></span><span class="round-arrow">↗</span></span>
+        </button>
+        <button class="portfolio-item portfolio-two reveal" data-category="social" data-title="Social Presence" data-description="Konsep konten media sosial dengan sistem desain yang konsisten." data-image="/static/website/images/porto-2.jpg">
+          <span class="portfolio-image"><img src="/static/website/images/porto-2.jpg" alt="Contoh karya social media 2" onerror="this.parentElement.classList.add('placeholder');this.remove()"><span class="placeholder-label">SOCIAL<br>02</span></span>
+          <span class="portfolio-meta"><span><b>Social Presence</b><small>SOCIAL MEDIA / 2026</small></span><span class="round-arrow">↗</span></span>
+        </button>
+        <button class="portfolio-item portfolio-three reveal" data-category="content" data-title="Campaign Play" data-description="Konsep visual campaign yang playful dan mudah dikenali." data-image="/static/website/images/porto-3.jpg">
+          <span class="portfolio-image"><img src="/static/website/images/porto-3.jpg" alt="Contoh karya content 3" onerror="this.parentElement.classList.add('placeholder');this.remove()"><span class="placeholder-label">CAMPAIGN<br>03</span></span>
+          <span class="portfolio-meta"><span><b>Campaign Play</b><small>CONTENT / 2026</small></span><span class="round-arrow">↗</span></span>
+        </button>
+      </div>
+      <p class="helper-note"></p>
+    </section>
+
+    <section class="package-section" id="packages">
+      <div class="section section-heading reveal">
+        <div>
+          <p class="eyebrow">FIND YOUR FIT / 03</p>
+          <h2>Small start.<br><em>Big energy.</em></h2>
+        </div>
+        <p>Pilih paket yang sesuai kebutuhan. Detail pesanan akan ditampilkan sebelum kamu mengirim permintaan.</p>
+      </div>
+      <div class="section package-grid">
+        <% (packages || []).forEach(function(pkg) { %>
+          <article class="package-card<%= pkg.is_featured ? ' package-featured' : '' %> reveal">
+            <% if (pkg.is_featured) { %><div class="popular-tag">MOST POPULAR ✳</div><% } %>
+            <div class="package-top"><span><%= pkg.code %></span><span class="package-symbol"><%= pkg.symbol %></span></div>
+            <h3><%= pkg.name %></h3>
+            <p><%= pkg.description %></p>
+            <div class="price"><%= formatRupiah(pkg.price) %><span><%= pkg.unit %></span></div>
+            <ul>
+              <% (pkg.features || []).forEach(function(feat) { %>
+                <li><%= feat %></li>
+              <% }) %>
+            </ul>
+            <button class="button <%= pkg.is_featured ? 'button-lime' : 'button-dark' %> add-package" data-package="<%= pkg.name %>" data-price="<%= pkg.price %>">Pilih Paket <span>↗</span></button>
+          </article>
+        <% }) %>
+      </div>
+      <div class="section cart-strip">
+        <div class="cart-strip-info">
+          <span class="cart-icon">🛒</span>
+          <div>
+            <b>Project bag <span id="cartCount">0</span></b>
+            <small id="cartText">Belum ada paket dipilih</small>
+            <strong class="cart-total-inline" id="cartTotal">Rp0</strong>
+          </div>
+        </div>
+        <div class="cart-strip-actions">
+          <button class="button button-outline-light" id="clearCart" type="button">Hapus Semua</button>
+          <button class="button button-lime" id="openCheckout" type="button">Checkout ↗</button>
+        </div>
+        <div class="cart-items" id="cartItems" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="section articles-section" id="articles">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">INSIGHTS &amp; STORIES / 04</p>
+          <h2>Fresh ideas.<br><em>Smart strategy.</em></h2>
+        </div>
+        <p>Artikel praktis seputar branding, media sosial, dan strategi visual untuk membantu brand UMKM makin menonjol.</p>
+      </div>
+
+      <%
+        var articleCategories = [];
+        (articles || []).forEach(function(a) {
+          if (a.category && articleCategories.indexOf(a.category) === -1) {
+            articleCategories.push(a.category);
+          }
+        });
+      %>
+      <% if (articleCategories.length > 0) { %>
+        <div class="article-filters" role="group" aria-label="Filter kategori artikel">
+          <button type="button" class="article-filter-btn active" data-article-filter="all">Semua artikel</button>
+          <% articleCategories.forEach(function(cat) { %>
+            <button type="button" class="article-filter-btn" data-article-filter="<%= cat %>"><%= cat %></button>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <div class="article-grid" id="articleGrid">
+        <% if (articles && articles.length) { %>
+          <% articles.forEach(function(article) { %>
+            <article class="article-card reveal" data-article-category="<%= article.category %>">
+              <div class="article-cover">
+                <img src="<%= article.cover_image || '/static/website/images/porto-1.jpg' %>" alt="<%= article.title %>" loading="lazy">
+                <span class="article-cat-tag"><%= article.category %></span>
+              </div>
+              <div class="article-card-body">
+                <div class="article-meta-line">
+                  <span><%= formatDateShort(article.created_at) %></span>
+                  <span>·</span>
+                  <span><%= article.read_time %></span>
+                </div>
+                <h3><%= article.title %></h3>
+                <p><%= article.excerpt %></p>
+                <button type="button" class="article-read-btn" data-open-article="<%= article.id %>">Baca Artikel ↗</button>
+              </div>
+            </article>
+          <% }) %>
+        <% } else { %>
+          <div class="article-empty">
+            <p>Belum ada artikel yang diterbitkan saat ini. Nantikan insight terbaru dari tim Socialyze!</p>
+          </div>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="section faq-section" id="faq">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">GOOD TO KNOW / 05</p>
+          <h2>Frequently asked<br><em>questions.</em></h2>
+        </div>
+        <p>Masih ada yang ingin ditanyakan? Temukan jawaban singkat seputar layanan dan pemesanan Socialyze.</p>
+      </div>
+      <div class="faq-list reveal">
+        <details class="faq-item"><summary><span>01</span> Apa itu branding?<b aria-hidden="true">＋</b></summary><div class="faq-answer"><p>Branding adalah cara membuat usaha kamu punya identitas yang jelas, biar orang mudah ingat dan percaya..</p></div></details>
+        <details class="faq-item"><summary><span>02</span> Kenapa branding penting untuk UMKM?<b aria-hidden="true">＋</b></summary><div class="faq-answer"><p>Supaya usaha kamu terlihat lebih profesional, beda dari pesaing, dan lebih gampang menarik pelanggan.</p></div></details>
+        <details class="faq-item"><summary><span>03</span> Apa yang kalian bantu?<b aria-hidden="true">＋</b></summary><div class="faq-answer"><p>Kami bantu bikin strategi, desain visual (logo, warna, tampilan), dan konten yang sesuai dengan tujuan usaha kamu..</p></div></details>
+        <details class="faq-item"><summary><span>04</span> Apakah harus punya modal besar?          <b aria-hidden="true">＋</b></summary><div class="faq-answer"><p>Tidak. Layanan kami bisa disesuaikan dengan kebutuhan dan kemampuan UMKM, mulai dari yang kecil sampai berkembang.</p></div></details>
+        <details class="faq-item"><summary><span>05</span>Bagaimana cara mulai kerja sama?   <b aria-hidden="true">＋</b></summary><div class="faq-answer"><p>Kamu cukup cerita tentang usaha dan tujuanmu, lalu kami susun solusi kreatif yang pas untukmu.</p></div></details>
+        <details class="faq-item"><summary><span>06</span> Berapa lama prosesnya?  <b aria-hidden="true">＋</b></summary><div class="faq-answer"><p>Biasanya butuh beberapa minggu, tergantung paket dan kebutuhan usaha kamu.</p></div></details>
+      </div>
+    </section>
+
+    <section class="section about-section" id="about">
+      <div class="about-mark reveal">S<span>✳</span>C</div>
+      <div class="about-copy reveal">
+        <p class="eyebrow">A LITTLE ABOUT US / 04</p>
+        <h2>Creative minds.<br><em>Real connection.</em></h2>
+        <p>Socialyze adalah creative agency untuk brand yang ingin tampil lebih percaya diri. Kami percaya desain yang baik bukan hanya terlihat menarik, tetapi juga membantu brand berkomunikasi dengan orang yang tepat.</p>
+        <a class="text-link" href="#contact">Let’s make something ↗</a>
+      </div>
+    </section>
+
+    <section class="contact-section" id="contact">
+      <div class="section contact-inner reveal">
+        <div>
+          <p class="eyebrow">HAVE A PROJECT IN MIND?</p>
+          <h2>Let's make<br><em>noise together.</em></h2>
+        </div>
+        <div>
+          <p>Ceritakan ide kamu. Kita mulai dari obrolan sederhana.</p>
+          <button class="button button-lime" id="openConsultation" type="button">Mulai Konsultasi ↗</button>
+          <small>Isi formulir konsultasi langsung di website Socialyze.</small>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="socialyze-footer" id="footer">
+    <div class="footer-panel">
+      <div class="footer-upper">
+        <div class="footer-identity">
+          <a class="footer-brand" href="#home" aria-label="Socialyze beranda"><img src="/static/website/images/logo.png" alt="SOCIALYZE Creative Agency"></a>
+          <p>Digital agency untuk membantu brand tumbuh melalui strategi dan kreativitas.</p>
+          <div class="footer-socials" aria-label="Media sosial">
+            <a href="#contact" aria-label="Instagram">◎</a>
+            <a href="#contact" aria-label="LinkedIn">in</a>
+            <a href="#contact" aria-label="TikTok">♪</a>
+          </div>
+        </div>
+        <div class="footer-column">
+          <h3>Solutions</h3>
+          <a href="#services">Content Creation</a>
+          <a href="#services">Social Media Management</a>
+          <a href="#services">Digital Marketing</a>
+          <a href="#services">Branding &amp; Visual Design</a>
+          <a href="#packages">Paket Layanan</a>
+        </div>
+        <div class="footer-column">
+          <h3>Company</h3>
+          <a href="#about">Tentang Kami</a>
+          <a href="#portfolio">Portofolio</a>
+          <a href="#articles">Artikel &amp; Insight</a>
+          <a href="#contact">Mulai Kolaborasi</a>
+        </div>
+        <div class="footer-column">
+          <h3>Support</h3>
+          <a href="#faq">FAQ</a>
+          <a href="#contact">Kontak</a>
+          <button type="button" id="footerConsultation">Konsultasi</button>
+        </div>
+      </div>
+      <div class="footer-wordmark" aria-hidden="true">Socialyze Creative</div>
+    </div>
+    <div class="footer-bottom">
+      <p>© <span id="year"></span> Socialyze Creative. All rights reserved.</p>
+      <div><a href="#footer">Privacy Policy</a><a href="#footer">Cookie Policy</a></div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="portfolioModal" aria-hidden="true">
+    <div class="modal portfolio-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" data-close="portfolioModal" aria-label="Tutup">×</button>
+      <div class="modal-art" id="modalArt"><img id="modalImage" src="" alt=""></div>
+      <div class="modal-content">
+        <p class="eyebrow">SELECTED PROJECT</p>
+        <h2 id="modalTitle">Project title</h2>
+        <p id="modalDescription"></p>
+        <button class="button button-dark" data-close="portfolioModal">Tutup detail</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="checkoutModal" aria-hidden="true">
+    <div class="modal checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+      <button class="modal-close" data-close="checkoutModal" aria-label="Tutup">×</button>
+      <div class="checkout-head">
+        <p class="eyebrow">LET'S START A PROJECT</p>
+        <h2 id="checkoutTitle">Pesan <em>layanan.</em></h2>
+        <p>Isi detail berikut untuk mengirim permintaan pesanan dan melanjutkan pembayaran melalui Midtrans atau transfer manual.</p>
+      </div>
+      <form id="checkoutForm">
+        <div class="checkout-layout">
+          <div class="form-fields">
+            <label>Nama lengkap<input name="name" required minlength="2" autocomplete="name" placeholder="Nama kamu"></label>
+            <label>Email aktif<input name="email" type="email" required autocomplete="email" placeholder="nama@email.com"></label>
+            <label>Nomor WhatsApp<input name="phone" type="tel" required autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+            <label>Catatan proyek<textarea name="notes" rows="3" placeholder="Ceritakan kebutuhan brand kamu (opsional)"></textarea></label>
+            <fieldset>
+              <legend>Pilih metode pembayaran</legend>
+              <label class="payment-option"><input type="radio" name="payment" value="Midtrans (QRIS / VA / E-Wallet)" required checked><span><b>Midtrans Online Payment</b><small>QRIS, GoPay, Virtual Account &amp; Kartu</small></span><span class="payment-tag">MIDTRANS</span></label>
+              <label class="payment-option"><input type="radio" name="payment" value="Transfer bank manual"><span><b>Transfer bank manual</b><small>Konfirmasi pembayaran bersama tim Socialyze</small></span><span class="payment-tag">MANUAL</span></label>
+            </fieldset>
+          </div>
+          <aside class="order-summary">
+            <p class="eyebrow">ORDER SUMMARY</p>
+            <div id="summaryItems" class="summary-items"><p>Belum ada paket.</p></div>
+            <div class="summary-total"><span>Total estimasi</span><strong id="summaryTotal">Rp0</strong></div>
+            <p class="summary-disclaimer">Harga adalah estimasi. Tim Socialyze perlu mengonfirmasi kebutuhan dan ketersediaan sebelum proyek dimulai.</p>
+            <button class="button button-lime full-width" type="submit">Buat permintaan ↗</button>
+            <button class="button button-cancel full-width" id="cancelCheckout" type="button">Batal checkout</button>
+          </aside>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="consultationModal" aria-hidden="true">
+    <div class="modal checkout-modal" role="dialog" aria-modal="true" aria-labelledby="consultationTitle">
+      <button class="modal-close" data-close="consultationModal" aria-label="Tutup">×</button>
+      <div class="checkout-head">
+        <p class="eyebrow">LET'S TALK ABOUT YOUR BRAND</p>
+        <h2 id="consultationTitle">Ruang <em>konsultasi.</em></h2>
+        <p>Ceritakan kebutuhan kamu. Permintaan konsultasi akan dikirim ke tim Socialyze.</p>
+      </div>
+      <form id="consultationForm">
+        <div class="consultation-form-grid">
+          <label>Nama lengkap<input name="name" required minlength="2" autocomplete="name" placeholder="Nama kamu"></label>
+          <label>Email aktif<input name="email" type="email" required autocomplete="email" placeholder="nama@email.com"></label>
+          <label>Jenis layanan<select name="service" required><option value="">Pilih layanan</option><% (services || []).forEach(function(svc) { %><option><%= svc.title %></option><% }) %><option>Lainnya / belum yakin</option></select></label>
+          <label>Estimasi anggaran<select name="budget" required><option value="">Pilih estimasi</option><option>Di bawah Rp750.000</option><option>Rp750.000–Rp1.500.000</option><option>Rp1.500.000–Rp2.500.000</option><option>Di atas Rp2.500.000</option><option>Perlu diskusi</option></select></label>
+          <label class="consultation-wide">Ceritakan kebutuhan proyek<textarea name="brief" rows="4" required minlength="10" placeholder="Contoh: Saya membutuhkan desain konten Instagram untuk brand makanan..."></textarea></label>
+        </div>
+        <p class="summary-disclaimer">Data konsultasi akan disimpan secara aman di database website.</p>
+        <button class="button button-lime full-width" type="submit">Kirim permintaan konsultasi ↗</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="successModal" aria-hidden="true">
+    <div class="modal success-modal" role="dialog" aria-modal="true" aria-labelledby="successTitle">
+      <button class="modal-close" data-close="successModal" aria-label="Tutup">×</button>
+      <div class="success-mark">✓</div>
+      <p class="eyebrow" id="successEyebrow">REQUEST RECEIVED</p>
+      <h2 id="successTitle">Thanks for reaching out!</h2>
+      <p id="successMessage">Permintaan kamu berhasil disimpan.</p>
+      <div class="reference-box"><small>REFERENCE ID</small><strong id="referenceId">SOC-000000</strong></div>
+      <p class="demo-warning" id="successNote">Tim Socialyze akan menghubungi kamu untuk konfirmasi detail proyek.</p>
+      <a class="button button-lime full-width" id="midtransPayLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none;margin-bottom:10px;text-align:center">Lanjutkan Pembayaran Midtrans ↗</a>
+      <button class="button button-lime full-width" id="checkPaymentStatusBtn" type="button" style="display:none;margin-bottom:10px">Saya Sudah Bayar — Cek Status ↗</button>
+      <button class="button button-lime full-width" id="openSandboxPreviewBtn" type="button" style="display:none;margin-bottom:10px">Buka Simulasi QRIS Sandbox (Socialyze) ↗</button>
+      <button class="button button-dark full-width" data-close="successModal">Selesai</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="midtransPaymentModal" aria-hidden="true">
+    <div class="modal mt-modal" role="dialog" aria-modal="true" aria-labelledby="mtHeaderTitle">
+      <button class="modal-close" id="mtCloseBtn" aria-label="Tutup jendela pembayaran">×</button>
+      <div class="mt-header">
+        <div class="mt-brand-row">
+          <span class="mt-logo-pill"><span class="mt-logo-dot" aria-hidden="true"></span><span id="mtHeaderTitle">Midtrans Snap</span></span>
+          <span class="mt-env-tag" id="mtEnvTag">SANDBOX</span>
+        </div>
+        <p class="mt-amount-label">TOTAL PEMBAYARAN</p>
+        <p class="mt-amount" id="mtTotalAmount">Rp0</p>
+        <div class="mt-order-sub">
+          <span id="mtItemsSummary">Paket Socialyze</span>
+          <code id="mtOrderRef">SOC-000000</code>
+        </div>
+      </div>
+
+      <div class="mt-body">
+        <p class="mt-error" id="mtError" hidden></p>
+
+        <div class="mt-step" id="mtChannelStep">
+          <p class="mt-section-title">PILIH METODE PEMBAYARAN MIDTRANS</p>
+          <div class="mt-channel-list">
+            <button type="button" class="mt-channel-btn" data-mt-channel="qris" data-mt-label="QRIS (GoPay / OVO / DANA / ShopeePay)">
+              <span><strong>QRIS</strong><small>Scan QR via GoPay, OVO, DANA, ShopeePay &amp; Mobile Banking</small></span>
+              <span class="mt-channel-badge">QRIS</span>
+            </button>
+            <button type="button" class="mt-channel-btn" data-mt-channel="bank_transfer_bca" data-mt-label="BCA Virtual Account">
+              <span><strong>BCA Virtual Account</strong><small>Pembayaran otomatis melalui m-BCA / KlikBCA</small></span>
+              <span class="mt-channel-badge">VA BCA</span>
+            </button>
+            <button type="button" class="mt-channel-btn" data-mt-channel="bank_transfer_bni" data-mt-label="BNI / BRI / Mandiri Virtual Account">
+              <span><strong>BNI / BRI / Mandiri VA</strong><small>Transfer antar bank lewat nomor Virtual Account</small></span>
+              <span class="mt-channel-badge">VA BANK</span>
+            </button>
+            <button type="button" class="mt-channel-btn" data-mt-channel="gopay" data-mt-label="GoPay / ShopeePay">
+              <span><strong>GoPay / ShopeePay</strong><small>Bayar instan menggunakan saldo E-Wallet</small></span>
+              <span class="mt-channel-badge">E-WALLET</span>
+            </button>
+            <button type="button" class="mt-channel-btn" data-mt-channel="credit_card" data-mt-label="Kartu Kredit / Debit">
+              <span><strong>Kartu Kredit / Debit</strong><small>Visa, Mastercard &amp; JCB</small></span>
+              <span class="mt-channel-badge">CARD</span>
+            </button>
+          </div>
+          <button type="button" class="mt-cancel-btn" id="mtCancelStep1" style="margin-top:8px">Batal Pembayaran</button>
+        </div>
+
+        <div class="mt-step" id="mtPayStep" hidden>
+          <button type="button" class="mt-back-btn" id="mtBackBtn">← Pilih metode pembayaran lain</button>
+          <div class="mt-pay-box" style="margin-top:10px">
+            <strong id="mtSelectedLabel">QRIS</strong>
+            <div class="mt-qr-frame" id="mtQrWrap">
+              <img id="mtQrImage" src="" alt="Kode QRIS Resmi Midtrans" width="184" height="184" style="display:none;width:184px;height:184px;object-fit:contain;border-radius:8px;background:#ffffff" />
+              <svg id="mtQrFallbackSvg" viewBox="0 0 120 120" width="152" height="152" role="img" aria-label="Kode QR Midtrans QRIS">
+                <rect width="120" height="120" fill="#ffffff"/>
+                <rect x="8" y="8" width="32" height="32" rx="3" fill="none" stroke="#430709" stroke-width="6"/>
+                <rect x="17" y="17" width="14" height="14" fill="#430709"/>
+                <rect x="80" y="8" width="32" height="32" rx="3" fill="none" stroke="#430709" stroke-width="6"/>
+                <rect x="89" y="17" width="14" height="14" fill="#430709"/>
+                <rect x="8" y="80" width="32" height="32" rx="3" fill="none" stroke="#430709" stroke-width="6"/>
+                <rect x="17" y="89" width="14" height="14" fill="#430709"/>
+                <rect x="48" y="12" width="8" height="8" fill="#430709"/>
+                <rect x="62" y="12" width="8" height="8" fill="#430709"/>
+                <rect x="48" y="26" width="16" height="8" fill="#430709"/>
+                <rect x="12" y="48" width="12" height="8" fill="#430709"/>
+                <rect x="30" y="48" width="16" height="8" fill="#430709"/>
+                <rect x="52" y="48" width="16" height="16" rx="2" fill="#6b0b0d"/>
+                <rect x="74" y="48" width="10" height="10" fill="#430709"/>
+                <rect x="92" y="48" width="20" height="8" fill="#430709"/>
+                <rect x="12" y="62" width="20" height="8" fill="#430709"/>
+                <rect x="48" y="72" width="10" height="10" fill="#430709"/>
+                <rect x="66" y="70" width="16" height="8" fill="#430709"/>
+                <rect x="88" y="68" width="24" height="10" fill="#430709"/>
+                <rect x="50" y="90" width="14" height="14" fill="#430709"/>
+                <rect x="72" y="86" width="10" height="24" fill="#430709"/>
+                <rect x="88" y="86" width="22" height="10" fill="#430709"/>
+                <rect x="94" y="102" width="16" height="10" fill="#430709"/>
+              </svg>
+            </div>
+            <div class="mt-va-box" id="mtVaNumber" hidden>8808 0000 0000 0000</div>
+            <p id="mtExpiryNote" style="display:none;font-family:'DM Mono',monospace;font-size:11.5px;color:#6b0b0d;margin:2px 0 0"></p>
+            <p id="mtInstructionText">Scan QRIS menggunakan aplikasi pembayaran pilihan kamu, lalu klik tombol di bawah untuk menyelesaikan pembayaran.</p>
+          </div>
+          <button type="button" class="mt-primary-btn" id="mtConfirmPayBtn" style="margin-top:12px">Bayar Sekarang ✓</button>
+          <button type="button" class="mt-cancel-btn" id="mtCancelStep2" style="margin-top:8px">Bayar Nanti</button>
+        </div>
+
+        <div class="mt-step" id="mtSuccessStep" hidden>
+          <div class="mt-success-box">
+            <div class="mt-success-icon">✓</div>
+            <strong style="font-size:20px;color:#430709">Pembayaran Berhasil!</strong>
+            <p id="mtSuccessDesc" style="margin:0;font-size:13.5px;color:#5c433e">Transaksi Midtrans kamu sudah terkonfirmasi. Kamu akan diarahkan kembali ke halaman utama...</p>
+            <code id="mtSuccessTxId" style="font-family:'DM Mono',monospace;font-size:12px;background:#efe6c6;padding:4px 10px;border-radius:6px;color:#430709"></code>
+            <button type="button" class="mt-primary-btn" id="mtGoHomeNowBtn" style="margin-top:8px">Kembali ke Halaman Utama ↗</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-footer-note">
+        <span>Secured by <strong>Midtrans</strong></span>
+        <span>Socialyze Creative Agency</span>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="order-hub-fab" id="openOrderHub" aria-label="Buka info pesanan dan live chat">
+    <span class="order-hub-fab-dot" aria-hidden="true"></span>
+    <span>Live Chat &amp; Info Pesanan</span>
+  </button>
+
+  <div class="modal-backdrop" id="orderHubModal" aria-hidden="true">
+    <div class="modal order-hub-modal" role="dialog" aria-modal="true" aria-labelledby="orderHubTitle">
+      <button class="modal-close" data-close="orderHubModal" aria-label="Tutup">×</button>
+      <div class="hub-head">
+        <p class="eyebrow">ORDER STATUS &amp; LIVE CHAT</p>
+        <h2 id="orderHubTitle">Info Pesanan &amp; <em>Live Chat.</em></h2>
+        <p>Pantau informasi penyelesaian layanan dan chat langsung dengan tim Socialyze secara real-time.</p>
+      </div>
+
+      <div class="hub-scroll">
+        <form id="hubLookupForm" class="hub-lookup-form">
+          <label>
+            Kode Referensi Pesanan
+            <input id="hubRefInput" name="reference" required placeholder="Contoh: SOC-A1B2C3D4" autocomplete="off">
+          </label>
+          <label>
+            Email Pemesan
+            <input id="hubEmailInput" name="email" type="email" placeholder="Email yang digunakan saat checkout (opsional jika dari sesi ini)">
+          </label>
+          <p class="hub-error" id="hubLookupError" hidden></p>
+          <button type="submit" class="button button-lime full-width">Buka Ruang Pesanan &amp; Chat ↗</button>
+        </form>
+
+        <div id="hubOrderView" hidden>
+          <div class="hub-order-bar">
+            <div>
+              <div class="hub-ref-code" id="hubOrderRef">SOC-000000</div>
+              <div class="hub-order-meta" id="hubOrderMeta">-</div>
+            </div>
+            <button type="button" class="hub-switch-btn" id="hubSwitchOrder">Ganti Pesanan</button>
+          </div>
+
+          <div class="hub-badges" style="margin-top:10px">
+            <span class="hub-badge" id="hubStatusBadge">Menunggu konfirmasi</span>
+            <span class="hub-badge" id="hubPaymentBadge">Bayar: Menunggu Pembayaran</span>
+          </div>
+
+          <div class="hub-stepper" style="margin-top:12px" aria-label="Tahap pengerjaan layanan">
+            <div class="hub-step" data-step="0">01. Diterima</div>
+            <div class="hub-step" data-step="1">02. Dikerjakan</div>
+            <div class="hub-step" data-step="2">03. Selesai</div>
+          </div>
+
+          <div class="hub-completion-card" id="hubCompletionCard" style="margin-top:12px">
+            <p class="hub-completion-label" id="hubCompletionLabel">INFORMASI LAYANAN</p>
+            <p id="hubCompletionText">Pesanan kamu sedang menunggu peninjauan dari tim Socialyze.</p>
+            <small id="hubCompletedAt" hidden></small>
+            <a id="hubDeliverableLink" class="hub-deliverable-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Buka / Unduh Hasil Layanan ↗</a>
+          </div>
+
+          <div class="hub-chat-box" style="margin-top:14px">
+            <div class="hub-chat-bar">
+              <span>Live Chat Tim Socialyze</span>
+              <small id="hubChatTitleRef">REAL-TIME</small>
+            </div>
+            <div class="hub-chat-messages" id="hubChatMessages" aria-live="polite">
+              <p class="hub-chat-empty">Belum ada pesan. Tulis pesan di bawah untuk bertanya ke tim Socialyze.</p>
+            </div>
+            <p class="hub-error" id="hubChatError" style="margin:8px 10px 0" hidden></p>
+            <form id="hubChatForm" class="hub-chat-form">
+              <input id="hubChatInput" name="message" type="text" maxlength="1000" required placeholder="Tulis pesan untuk tim Socialyze..." autocomplete="off">
+              <button type="submit" id="hubChatSend">Kirim ↗</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="articleModal" aria-hidden="true">
+    <div class="modal article-reader-modal" role="dialog" aria-modal="true" aria-labelledby="articleReaderTitle">
+      <button class="modal-close" data-close="articleModal" aria-label="Tutup artikel">×</button>
+      <div class="article-reader-scroll">
+        <div class="article-reader-hero">
+          <img id="articleReaderImage" src="/static/website/images/porto-1.jpg" alt="">
+        </div>
+        <div class="article-reader-content">
+          <div class="article-reader-tags">
+            <span class="article-reader-cat" id="articleReaderCategory">Branding</span>
+            <span class="article-reader-meta" id="articleReaderMeta">Tim Socialyze · 4 menit baca</span>
+          </div>
+          <h2 id="articleReaderTitle">Judul Artikel</h2>
+          <div class="article-reader-body" id="articleReaderBody"></div>
+          <div class="article-reader-footer">
+            <button type="button" class="button button-lime" id="articleReaderConsult">Konsultasi Tentang Topik Ini ↗</button>
+            <button type="button" class="button button-dark" data-close="articleModal">Tutup Artikel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script id="articlesData" type="application/json"><%- JSON.stringify((articles || []).map(function(a) {
+    return {
+      id: a.id,
+      title: a.title,
+      category: a.category,
+      author: a.author,
+      read_time: a.read_time,
+      cover_image: a.cover_image,
+      date: formatDateShort(a.created_at),
+      content: a.content
+    };
+  })).replace(/</g, '\\u003c') %></script>
+  <script src="/static/website/script.js"></script>
+  <script type="module" src="/static/website/3d-scene.js"></script>
+</body>
+</html>

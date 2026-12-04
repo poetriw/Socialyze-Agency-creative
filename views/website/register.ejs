@@ -1,0 +1,44 @@
+<%- include('auth_header') %>
+<p class="eyebrow">JOIN SOCIALYZE</p>
+<h1>Daftar pengguna</h1>
+<p>Buat akun untuk mengakses dashboard dan memperbarui profilmu.</p>
+<form method="post">
+  <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+
+  <label for="id_username">Username</label>
+  <input id="id_username" name="username" type="text" maxlength="150" required value="<%= values.username %>">
+  <small class="helptext">Wajib diisi. 150 karakter atau kurang. Hanya huruf, angka, dan @/./+/-/_.</small>
+  <% errors.username.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+
+  <label for="id_first_name">Nama depan</label>
+  <input id="id_first_name" name="first_name" type="text" maxlength="150" required value="<%= values.first_name %>">
+  <% errors.first_name.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+
+  <label for="id_last_name">Nama belakang</label>
+  <input id="id_last_name" name="last_name" type="text" maxlength="150" value="<%= values.last_name %>">
+  <% errors.last_name.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+
+  <label for="id_email">Email</label>
+  <input id="id_email" name="email" type="email" required value="<%= values.email %>">
+  <% errors.email.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+
+  <label for="id_password1">Password</label>
+  <input id="id_password1" name="password1" type="password" autocomplete="new-password" required>
+  <small class="helptext">Password minimal terdiri dari 8 karakter dan tidak boleh seluruhnya berupa angka.</small>
+  <% errors.password1.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+
+  <label for="id_password2">Konfirmasi password</label>
+  <input id="id_password2" name="password2" type="password" autocomplete="new-password" required>
+  <small class="helptext">Masukkan password yang sama seperti sebelumnya untuk verifikasi.</small>
+  <% errors.password2.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+
+  <% if (nonFieldErrors && nonFieldErrors.length) { %>
+    <div class="field-errors"><%= nonFieldErrors.join(' ') %></div>
+  <% } %>
+
+  <div class="auth-actions">
+    <button type="submit">Buat akun</button>
+    <a href="/login/">Saya sudah punya akun</a>
+  </div>
+</form>
+<%- include('auth_footer') %>

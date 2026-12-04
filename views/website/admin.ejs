@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — Socialyze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/website/style.css">
+  <style>
+    body.admin-page {
+      margin: 0;
+      background: #f7f0d2;
+      color: #430709;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+    }
+    .adm-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 264px minmax(0, 1fr);
+    }
+    .adm-sidebar {
+      background: #430709;
+      color: #fff8ca;
+      padding: 26px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      border-right: 1px solid rgba(255, 248, 202, 0.12);
+    }
+    .adm-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff8ca;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 248, 202, 0.14);
+    }
+    .adm-brand img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+    }
+    .adm-brand strong {
+      display: block;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+    }
+    .adm-brand small {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: #d5de85;
+      margin-top: 2px;
+    }
+    .adm-nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .adm-nav-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      color: rgba(255, 248, 202, 0.55);
+      padding: 0 12px;
+      margin-bottom: 4px;
+    }
+    .adm-nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      color: rgba(255, 248, 202, 0.88);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .adm-nav-link:hover,
+    .adm-nav-link.active {
+      background: rgba(213, 222, 133, 0.16);
+      color: #fff8ca;
+    }
+    .adm-nav-link.active {
+      border-left: 3px solid #d5de85;
+      padding-left: 11px;
+    }
+    .adm-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .adm-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      background: rgba(255, 248, 202, 0.14);
+      color: #d5de85;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .adm-sidebar-footer {
+      margin-top: auto;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 248, 202, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .adm-user-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 248, 202, 0.08);
+    }
+    .adm-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #d5de85;
+      color: #430709;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .adm-user-box strong {
+      display: block;
+      font-size: 13px;
+      color: #fff8ca;
+    }
+    .adm-user-box small {
+      display: block;
+      font-size: 11px;
+      color: rgba(255, 248, 202, 0.65);
+    }
+    .adm-logout-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 248, 202, 0.25);
+      background: transparent;
+      color: #fff8ca;
+      font: 600 13px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .adm-logout-btn:hover {
+      background: #d5de85;
+      color: #430709;
+      border-color: #d5de85;
+    }
+    .adm-main {
+      padding: 32px clamp(20px, 3.5vw, 44px) 64px;
+      max-width: 1240px;
+      width: 100%;
+    }
+    .adm-mobile-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: #430709;
+      color: #fff8ca;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .adm-mobile-toggle {
+      background: transparent;
+      color: #fff8ca;
+      border: 1px solid rgba(255, 248, 202, 0.4);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font: 600 13px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+    }
+    .adm-topbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+    .adm-topbar h1 {
+      font-size: clamp(32px, 4vw, 46px);
+      line-height: 1.04;
+      margin: 6px 0 8px;
+      letter-spacing: -0.03em;
+      color: #430709;
+    }
+    .adm-topbar p {
+      margin: 0;
+      color: #6b4e48;
+      font-size: 15px;
+    }
+    .adm-flash {
+      background: #e6efac;
+      border: 1px solid #c3d070;
+      color: #323c08;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .adm-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 34px;
+    }
+    .adm-kpi {
+      background: #6b0b0d;
+      color: #fff8ca;
+      border-radius: 14px;
+      padding: 20px 22px;
+      border: 1px solid rgba(67, 7, 9, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .adm-kpi.adm-kpi-accent {
+      background: #d5de85;
+      color: #430709;
+    }
+    .adm-kpi span {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      opacity: 0.8;
+    }
+    .adm-kpi strong {
+      font-size: clamp(22px, 2.2vw, 30px);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    .adm-kpi small {
+      font-size: 12px;
+      opacity: 0.78;
+    }
+    .adm-section {
+      margin-bottom: 42px;
+    }
+    .adm-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .adm-section-head h2 {
+      margin: 0;
+      font-size: 24px;
+      color: #430709;
+    }
+    .adm-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .adm-search {
+      padding: 10px 14px;
+      border: 1px solid #d7caa1;
+      border-radius: 8px;
+      background: #fffdf0;
+      color: #430709;
+      font: 400 14px 'Space Grotesk', sans-serif;
+      min-width: 240px;
+    }
+    .adm-filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .adm-filter-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid #d7caa1;
+      background: #fffdf0;
+      color: #430709;
+      font: 500 13px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .adm-filter-btn.active,
+    .adm-filter-btn:hover {
+      background: #430709;
+      color: #fff8ca;
+      border-color: #430709;
+    }
+    .adm-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .adm-card {
+      background: #fffdf0;
+      border: 1px solid #e2d6ae;
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 8px 24px rgba(67, 7, 9, 0.05);
+    }
+    .adm-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #efe6c6;
+      margin-bottom: 14px;
+    }
+    .adm-card-ref {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: #7d5b52;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .adm-card-head h3 {
+      margin: 0;
+      font-size: 20px;
+      color: #430709;
+    }
+    .adm-card-right {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .adm-price {
+      font-size: 20px;
+      font-weight: 700;
+      color: #6b0b0d;
+    }
+    .adm-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .adm-badge {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f0e8c8;
+      color: #430709;
+    }
+    .adm-badge-paid { background: #d5de85; color: #2b3406; }
+    .adm-badge-pending { background: #fce8b2; color: #6c4600; }
+    .adm-badge-danger { background: #f8d4d4; color: #7e1515; }
+    .adm-badge-info { background: #e3e8f8; color: #1c3269; }
+    .adm-meta {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 14px;
+      color: #5c433e;
+      margin-bottom: 12px;
+    }
+    .adm-detail-row {
+      margin: 6px 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #3c2420;
+    }
+    .adm-actions-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed #e5dab4;
+    }
+    .adm-inline-form {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .adm-inline-form label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b4e48;
+    }
+    .adm-inline-form select,
+    .adm-inline-form input[type="text"],
+    .adm-inline-form input[type="url"] {
+      padding: 9px 12px;
+      border: 1px solid #d7caa1;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #430709;
+      font: 500 13px 'Space Grotesk', sans-serif;
+      min-width: 180px;
+    }
+    .adm-completion-fields {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 10px;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .adm-completion-fields input { width: 100%; min-width: 0; }
+    .adm-completion-preview {
+      margin: 10px 0 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #eef3c6;
+      border: 1px solid #cdd884;
+      font-size: 13px;
+      color: #2f3808;
+    }
+    .adm-completion-preview a {
+      color: #430709;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+    .adm-chat-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(34, 4, 5, 0.56);
+      z-index: 60;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .adm-chat-backdrop[hidden] { display: none; }
+    .adm-chat-drawer {
+      width: min(440px, 100vw);
+      height: 100%;
+      background: #fffdf0;
+      color: #430709;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -14px 0 36px rgba(0, 0, 0, 0.25);
+    }
+    .adm-chat-head {
+      padding: 18px 20px;
+      background: #430709;
+      color: #fff8ca;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .adm-chat-head strong { display: block; font-size: 16px; }
+    .adm-chat-head small { font-family: 'DM Mono', monospace; font-size: 11px; color: #d5de85; }
+    .adm-chat-close {
+      background: transparent;
+      border: 1px solid rgba(255, 248, 202, 0.35);
+      color: #fff8ca;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .adm-chat-info {
+      padding: 12px 18px;
+      background: #f7f0d2;
+      border-bottom: 1px solid #e2d6ae;
+      font-size: 13px;
+      color: #5c433e;
+    }
+    .adm-chat-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #fffdf5;
+    }
+    .adm-chat-empty { margin: auto; color: #7c645a; font-size: 13px; text-align: center; }
+    .adm-chat-msg {
+      max-width: 84%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      word-break: break-word;
+    }
+    .adm-chat-msg-admin {
+      align-self: flex-end;
+      background: #430709;
+      color: #fff8ca;
+      border-bottom-right-radius: 4px;
+    }
+    .adm-chat-msg-client {
+      align-self: flex-start;
+      background: #f0e8c8;
+      color: #430709;
+      border: 1px solid #dfd3a7;
+      border-bottom-left-radius: 4px;
+    }
+    .adm-chat-meta { font-family: 'DM Mono', monospace; font-size: 10px; opacity: 0.78; }
+    .adm-chat-form {
+      display: flex;
+      gap: 8px;
+      padding: 12px 14px;
+      border-top: 1px solid #e2d6ae;
+      background: #fffdf0;
+    }
+    .adm-chat-form input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #d7caa1;
+      border-radius: 8px;
+      font: 400 14px 'Space Grotesk', sans-serif;
+      color: #430709;
+      background: #ffffff;
+    }
+    @media (max-width: 720px) {
+      .adm-completion-fields { grid-template-columns: 1fr; }
+    }
+    .adm-btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 0;
+      font: 600 13px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .adm-btn-lime { background: #d5de85; color: #430709; }
+    .adm-btn-lime:hover { background: #c5d16b; }
+    .adm-btn-dark { background: #430709; color: #fff8ca; }
+    .adm-btn-dark:hover { background: #6b0b0d; }
+    .adm-btn-danger {
+      background: transparent;
+      color: #9e1c1c;
+      border: 1px solid rgba(158, 28, 28, 0.35);
+    }
+    .adm-btn-danger:hover,
+    .adm-btn-danger.armed {
+      background: #9e1c1c;
+      color: #fff8ca;
+      border-color: #9e1c1c;
+    }
+    .adm-empty {
+      background: #fffdf0;
+      border: 1px dashed #d7caa1;
+      border-radius: 14px;
+      padding: 36px 24px;
+      text-align: center;
+      color: #6b4e48;
+    }
+    .adm-empty h3 {
+      margin: 8px 0 6px;
+      color: #430709;
+    }
+    .adm-empty p {
+      margin: 0 0 16px;
+      font-size: 14px;
+    }
+    /* CMS Management Sections (Layanan, Paket, Artikel) */
+    .adm-create-box {
+      background: #430709;
+      color: #fff8ca;
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 12px 28px rgba(67, 7, 9, 0.14);
+    }
+    .adm-create-box h3 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      color: #fff8ca;
+    }
+    .adm-create-box .adm-create-sub {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: rgba(255, 248, 202, 0.78);
+    }
+    .adm-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .adm-form-grid-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .adm-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b4e48;
+    }
+    .adm-create-box .adm-field {
+      color: rgba(255, 248, 202, 0.88);
+    }
+    .adm-field-wide {
+      grid-column: 1 / -1;
+    }
+    .adm-field input[type="text"],
+    .adm-field input[type="number"],
+    .adm-field input[type="url"],
+    .adm-field select,
+    .adm-field textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #d7caa1;
+      background: #ffffff;
+      color: #430709;
+      font: 400 13.5px 'Space Grotesk', sans-serif;
+    }
+    .adm-create-box .adm-field input,
+    .adm-create-box .adm-field select,
+    .adm-create-box .adm-field textarea {
+      background: #fffdf0;
+      border-color: rgba(255, 248, 202, 0.3);
+    }
+    .adm-field textarea {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.5;
+    }
+    .adm-checkbox-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding-top: 4px;
+    }
+    .adm-checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #6b0b0d;
+      cursor: pointer;
+    }
+    .adm-create-box .adm-checkbox-row input[type="checkbox"] {
+      accent-color: #d5de85;
+    }
+    .adm-cms-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .adm-cms-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed #e5dab4;
+    }
+    .adm-article-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .adm-article-thumb {
+      width: 78px;
+      height: 54px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid #e2d6ae;
+      background: #430709;
+      flex-shrink: 0;
+    }
+    @media (max-width: 1020px) {
+      .adm-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .adm-cms-grid { grid-template-columns: 1fr; }
+      .adm-form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 820px) {
+      .adm-shell { grid-template-columns: 1fr; }
+      .adm-mobile-bar { display: flex; }
+      .adm-sidebar {
+        display: none;
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: 264px;
+        z-index: 40;
+        box-shadow: 12px 0 32px rgba(0, 0, 0, 0.35);
+      }
+      .adm-sidebar.is-open { display: flex; }
+      .adm-search { min-width: 0; width: 100%; }
+      .adm-toolbar { width: 100%; }
+    }
+    @media (max-width: 520px) {
+      .adm-kpi-grid { grid-template-columns: 1fr; }
+      .adm-card-right { align-items: flex-start; text-align: left; }
+      .adm-form-grid,
+      .adm-form-grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="admin-page">
+  <div class="adm-mobile-bar">
+    <strong>SOCIALYZE ADMIN</strong>
+    <button type="button" class="adm-mobile-toggle" id="admMenuToggle" aria-expanded="false">☰ Menu</button>
+  </div>
+
+  <div class="adm-shell">
+    <aside class="adm-sidebar" id="admSidebar">
+      <a class="adm-brand" href="/dashboard/">
+        <img src="/static/website/images/logo.png" alt="Socialyze">
+        <span>
+          <strong>SOCIALYZE</strong>
+          <small>CREATIVE ADMIN</small>
+        </span>
+      </a>
+
+      <nav class="adm-nav-group" aria-label="Navigasi admin">
+        <div class="adm-nav-label">OVERVIEW</div>
+        <a class="adm-nav-link active" href="#overview">
+          <span class="adm-nav-left"><span>▦</span><span>Ringkasan</span></span>
+        </a>
+        <a class="adm-nav-link" href="#orders">
+          <span class="adm-nav-left"><span>▣</span><span>Data Pesanan</span></span>
+          <span class="adm-count"><%= total_orders %></span>
+        </a>
+        <a class="adm-nav-link" href="#consultations">
+          <span class="adm-nav-left"><span>✳</span><span>Konsultasi</span></span>
+          <span class="adm-count"><%= total_consultations %></span>
+        </a>
+
+        <div class="adm-nav-label" style="margin-top:14px">CONTENT &amp; CATALOG</div>
+        <a class="adm-nav-link" href="#manage-services">
+          <span class="adm-nav-left"><span>◎</span><span>Kelola Layanan</span></span>
+          <span class="adm-count"><%= (services || []).length %></span>
+        </a>
+        <a class="adm-nav-link" href="#manage-packages">
+          <span class="adm-nav-left"><span>✺</span><span>Kelola Paket</span></span>
+          <span class="adm-count"><%= (packages || []).length %></span>
+        </a>
+        <a class="adm-nav-link" href="#manage-articles">
+          <span class="adm-nav-left"><span>✎</span><span>Kelola Artikel</span></span>
+          <span class="adm-count"><%= (articles || []).length %></span>
+        </a>
+
+        <div class="adm-nav-label" style="margin-top:14px">ACCOUNT</div>
+        <a class="adm-nav-link" href="/admin-profile/">
+          <span class="adm-nav-left"><span>◉</span><span>Profil Admin</span></span>
+        </a>
+        <a class="adm-nav-link" href="/">
+          <span class="adm-nav-left"><span>↗</span><span>Lihat Website</span></span>
+        </a>
+      </nav>
+
+      <div class="adm-sidebar-footer">
+        <div class="adm-user-box">
+          <div class="adm-avatar"><%= (currentUser && currentUser.first_name ? currentUser.first_name[0] : 'A').toUpperCase() %></div>
+          <div>
+            <strong><%= currentUser ? getFullName(currentUser) : 'Admin' %></strong>
+            <small><%= currentUser ? currentUser.email : 'admin@socialyze.id' %></small>
+          </div>
+        </div>
+        <form method="post" action="/logout/">
+          <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+          <button class="adm-logout-btn" type="submit">Keluar</button>
+        </form>
+      </div>
+    </aside>
+
+    <main class="adm-main">
+      <section class="adm-topbar" id="overview">
+        <div>
+          <p class="eyebrow">SOCIALYZE / OPERATIONS</p>
+          <h1>Admin <em>dashboard.</em></h1>
+          <p>Kelola pesanan, konsultasi, layanan, paket harga, dan artikel website Socialyze secara terpusat.</p>
+        </div>
+        <a class="adm-btn adm-btn-dark" href="/admin-profile/">Pengaturan Akun</a>
+      </section>
+
+      <% if (messages && messages.length) { %>
+        <% messages.forEach(function(message) { %>
+          <div class="adm-flash" role="status"><%= message %></div>
+        <% }) %>
+      <% } %>
+
+      <section class="adm-kpi-grid" aria-label="Ringkasan statistik">
+        <article class="adm-kpi">
+          <span>TOTAL PESANAN</span>
+          <strong><%= total_orders %></strong>
+          <small><%= paid_orders %> pesanan lunas</small>
+        </article>
+        <article class="adm-kpi">
+          <span>ESTIMASI NILAI ORDER</span>
+          <strong><%= formatRupiah(revenue) %></strong>
+          <small>Seluruh paket yang dipesan</small>
+        </article>
+        <article class="adm-kpi adm-kpi-accent">
+          <span>PEMBAYARAN LUNAS</span>
+          <strong><%= formatRupiah(paid_revenue) %></strong>
+          <small>Terkonfirmasi / Midtrans</small>
+        </article>
+        <article class="adm-kpi">
+          <span>PERLU TINDAK LANJUT</span>
+          <strong><%= pending_orders + pending_consultations %></strong>
+          <small><%= pending_orders %> pesanan · <%= pending_consultations %> konsultasi</small>
+        </article>
+      </section>
+
+      <section class="adm-section" id="orders">
+        <div class="adm-section-head">
+          <h2>Daftar Pesanan</h2>
+          <div class="adm-toolbar">
+            <input id="orderSearch" class="adm-search" type="search" placeholder="Cari nama, email, atau ID pesanan...">
+            <button id="exportOrders" class="adm-btn adm-btn-lime" type="button">Ekspor CSV ↗</button>
+          </div>
+        </div>
+
+        <div class="adm-filters" role="group" aria-label="Filter status pesanan">
+          <button type="button" class="adm-filter-btn active" data-order-filter="all">Semua (<%= total_orders %>)</button>
+          <% ORDER_STATUS_CHOICES.forEach(function(st) { %>
+            <button type="button" class="adm-filter-btn" data-order-filter="<%= st %>"><%= st %></button>
+          <% }) %>
+        </div>
+
+        <div id="ordersList" class="adm-list">
+          <% if (orders && orders.length) { %>
+            <% orders.forEach(function(order) {
+              var payClass = 'adm-badge';
+              if (order.payment_status === 'Lunas') payClass += ' adm-badge-paid';
+              else if (order.payment_status === 'Pending' || order.payment_status === 'Menunggu Pembayaran') payClass += ' adm-badge-pending';
+              else payClass += ' adm-badge-danger';
+
+              var stClass = 'adm-badge';
+              if (order.status === 'Selesai') stClass += ' adm-badge-paid';
+              else if (order.status === 'Sedang ditinjau') stClass += ' adm-badge-info';
+              else if (order.status === 'Dibatalkan') stClass += ' adm-badge-danger';
+              else stClass += ' adm-badge-pending';
+            %>
+              <article
+                class="adm-card order-card searchable-order"
+                data-status="<%= order.status %>"
+                data-search="<%= order.reference %> <%= order.name %> <%= order.email %> <%= order.payment_method %> <%= order.payment_status %>"
+              >
+                <div class="adm-card-head">
+                  <div>
+                    <span class="adm-card-ref"><%= order.reference %> · <%= formatDateTimeDMY(order.created_at) %></span>
+                    <h3><%= order.name %></h3>
+                  </div>
+                  <div class="adm-card-right">
+                    <span class="adm-price"><%= formatRupiah(order.total) %></span>
+                    <div class="adm-badges">
+                      <span class="<%= stClass %>"><%= order.status %></span>
+                      <span class="<%= payClass %>">Bayar: <%= order.payment_status %></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="adm-meta">
+                  <span>✉ <%= order.email %></span>
+                  <span>☎ <%= order.phone %></span>
+                  <span>▤ <%= order.payment_method %><% if (order.midtrans_payment_type) { %> (<%= order.midtrans_payment_type %>)<% } %></span>
+                </div>
+
+                <p class="adm-detail-row"><b>Paket:</b> <% if (order.items && order.items.length) { %><%= order.items.map(function(i){ return i.name; }).join(', ') %><% } else { %>-<% } %></p>
+                <% if (order.notes) { %>
+                  <p class="adm-detail-row"><b>Catatan:</b> <%= order.notes %></p>
+                <% } %>
+                <% if (order.midtrans_transaction_id) { %>
+                  <p class="adm-detail-row"><b>ID Transaksi Midtrans:</b> <code><%= order.midtrans_transaction_id %></code></p>
+                <% } %>
+                <% if (order.completion_note || order.deliverable_url) { %>
+                  <div class="adm-completion-preview">
+                    <strong>Info Penyelesaian Layanan:</strong>
+                    <% if (order.completion_note) { %><div><%= order.completion_note %></div><% } %>
+                    <% if (order.deliverable_url && /^https?:\/\//i.test(order.deliverable_url)) { %>
+                      <div style="margin-top:4px"><a href="<%= order.deliverable_url %>" target="_blank" rel="noopener noreferrer">Tautan Hasil Layanan ↗</a></div>
+                    <% } %>
+                  </div>
+                <% } %>
+
+                <div class="adm-actions-bar">
+                  <form method="post" action="/dashboard/orders/<%= order.id %>/status/" class="adm-inline-form admin-status-form" style="flex:1">
+                    <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                    <label>
+                      Status Pesanan
+                      <select name="status" class="status-select">
+                        <% ORDER_STATUS_CHOICES.forEach(function(value) { %>
+                          <option value="<%= value %>" <%= order.status === value ? 'selected' : '' %>><%= value %></option>
+                        <% }) %>
+                      </select>
+                    </label>
+                    <label>
+                      Status Pembayaran
+                      <select name="payment_status">
+                        <% ['Menunggu Pembayaran', 'Pending', 'Lunas', 'Gagal', 'Kadaluarsa', 'Dibatalkan'].forEach(function(pv) { %>
+                          <option value="<%= pv %>" <%= order.payment_status === pv ? 'selected' : '' %>><%= pv %></option>
+                        <% }) %>
+                      </select>
+                    </label>
+                    <div class="adm-completion-fields">
+                      <label>
+                        Info / Catatan Penyelesaian untuk Klien
+                        <input type="text" name="completion_note" maxlength="1000" value="<%= order.completion_note || '' %>" placeholder="Contoh: Logo & brand guide selesai, silakan cek tautan berikut.">
+                      </label>
+                      <label>
+                        Tautan Hasil Layanan (Drive / Figma / Canva)
+                        <input type="url" name="deliverable_url" maxlength="500" value="<%= order.deliverable_url || '' %>" placeholder="https://drive.google.com/...">
+                      </label>
+                    </div>
+                    <button class="adm-btn adm-btn-lime" type="submit">Simpan</button>
+                  </form>
+
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    <button
+                      type="button"
+                      class="adm-btn adm-btn-dark open-admin-chat"
+                      data-ref="<%= order.reference %>"
+                      data-client="<%= order.name %>"
+                    >Live Chat (<span data-chat-count="<%= order.reference %>"><%= getOrderMessageCount(order.reference) %></span>)</button>
+
+                    <form method="post" action="/dashboard/orders/<%= order.id %>/delete/" class="confirm-delete-form">
+                      <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                      <button class="adm-btn adm-btn-danger delete-order" type="submit" data-label="Hapus pesanan">Hapus pesanan</button>
+                    </form>
+                  </div>
+                </div>
+              </article>
+            <% }) %>
+            <div class="adm-empty" id="ordersNoMatch" hidden>
+              <h3>Tidak ada pesanan yang cocok</h3>
+              <p>Coba ubah kata kunci pencarian atau filter status pesanan.</p>
+            </div>
+          <% } else { %>
+            <div class="adm-empty">
+              <span>✳</span>
+              <h3>Belum ada pesanan</h3>
+              <p>Pesanan dari formulir website akan muncul otomatis di sini.</p>
+              <a class="adm-btn adm-btn-dark" href="/#packages">Coba formulir pesanan ↗</a>
+            </div>
+          <% } %>
+        </div>
+      </section>
+
+      <section class="adm-section" id="consultations">
+        <div class="adm-section-head">
+          <h2>Permintaan Konsultasi</h2>
+          <div class="adm-toolbar">
+            <input id="consultSearch" class="adm-search" type="search" placeholder="Cari nama, layanan, atau ID konsultasi...">
+          </div>
+        </div>
+
+        <div class="adm-filters" role="group" aria-label="Filter status konsultasi">
+          <button type="button" class="adm-filter-btn active" data-consult-filter="all">Semua (<%= total_consultations %>)</button>
+          <% CONSULTATION_STATUS_CHOICES.forEach(function(st) { %>
+            <button type="button" class="adm-filter-btn" data-consult-filter="<%= st %>"><%= st %></button>
+          <% }) %>
+        </div>
+
+        <div id="consultationsList" class="adm-list">
+          <% if (consultations && consultations.length) { %>
+            <% consultations.forEach(function(item) {
+              var cClass = 'adm-badge';
+              if (item.status === 'Selesai') cClass += ' adm-badge-paid';
+              else if (item.status === 'Sedang ditindaklanjuti') cClass += ' adm-badge-info';
+              else cClass += ' adm-badge-pending';
+            %>
+              <article
+                class="adm-card order-card searchable-consult"
+                data-status="<%= item.status %>"
+                data-search="<%= item.reference %> <%= item.name %> <%= item.email %> <%= item.service %>"
+              >
+                <div class="adm-card-head">
+                  <div>
+                    <span class="adm-card-ref"><%= item.reference %> · <%= formatDateTimeDMY(item.created_at) %></span>
+                    <h3><%= item.name %></h3>
+                  </div>
+                  <div class="adm-card-right">
+                    <span class="adm-price" style="font-size:16px"><%= item.service %></span>
+                    <span class="<%= cClass %>"><%= item.status %></span>
+                  </div>
+                </div>
+                <div class="adm-meta">
+                  <span>✉ <%= item.email %></span>
+                  <span>◎ Anggaran: <%= item.budget %></span>
+                </div>
+                <p class="adm-detail-row"><b>Brief:</b> <%= item.brief %></p>
+
+                <div class="adm-actions-bar">
+                  <form method="post" action="/dashboard/consultations/<%= item.id %>/status/" class="adm-inline-form">
+                    <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                    <label>
+                      Status Konsultasi
+                      <select name="status">
+                        <% CONSULTATION_STATUS_CHOICES.forEach(function(value) { %>
+                          <option value="<%= value %>" <%= item.status === value ? 'selected' : '' %>><%= value %></option>
+                        <% }) %>
+                      </select>
+                    </label>
+                    <button class="adm-btn adm-btn-lime" type="submit">Simpan</button>
+                  </form>
+
+                  <form method="post" action="/dashboard/consultations/<%= item.id %>/delete/" class="confirm-delete-form">
+                    <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                    <button class="adm-btn adm-btn-danger" type="submit" data-label="Hapus konsultasi">Hapus konsultasi</button>
+                  </form>
+                </div>
+              </article>
+            <% }) %>
+            <div class="adm-empty" id="consultsNoMatch" hidden>
+              <h3>Tidak ada konsultasi yang cocok</h3>
+              <p>Coba ubah kata kunci pencarian atau filter status konsultasi.</p>
+            </div>
+          <% } else { %>
+            <div class="adm-empty">
+              <h3>Belum ada konsultasi</h3>
+              <p>Permintaan konsultasi dari website akan muncul di sini.</p>
+            </div>
+          <% } %>
+        </div>
+      </section>
+
+      <!-- KELOLA LAYANAN -->
+      <section class="adm-section" id="manage-services">
+        <div class="adm-section-head">
+          <h2>Kelola Layanan</h2>
+          <span class="adm-badge"><%= (services || []).length %> layanan aktif</span>
+        </div>
+
+        <form method="post" action="/dashboard/services/" class="adm-create-box">
+          <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+          <h3>+ Tambah Layanan Baru</h3>
+          <p class="adm-create-sub">Layanan yang ditambahkan di sini akan langsung tampil pada bagian Layanan &amp; formulir konsultasi di halaman utama.</p>
+          <div class="adm-form-grid adm-form-grid-3">
+            <label class="adm-field">
+              Kode / Label
+              <input type="text" name="code" maxlength="40" placeholder="Contoh: 05 / VIDEO">
+            </label>
+            <label class="adm-field">
+              Ikon Simbol
+              <input type="text" name="icon" maxlength="8" value="✳" placeholder="✳ / ◎ / ▧ / ✎">
+            </label>
+            <label class="adm-field">
+              Tema Kartu
+              <select name="theme">
+                <option value="default">Merah Marun (Default)</option>
+                <option value="lime">Lime Accent</option>
+              </select>
+            </label>
+            <label class="adm-field adm-field-wide">
+              Judul Layanan *
+              <input type="text" name="title" required maxlength="140" placeholder="Contoh: Produksi Video Reels &amp; TikTok">
+            </label>
+            <label class="adm-field adm-field-wide">
+              Deskripsi Singkat *
+              <textarea name="description" required maxlength="600" rows="2" placeholder="Jelaskan manfaat layanan ini untuk brand UMKM..."></textarea>
+            </label>
+          </div>
+          <div style="margin-top:14px">
+            <button type="submit" class="adm-btn adm-btn-lime">Tambah Layanan ↗</button>
+          </div>
+        </form>
+
+        <div class="adm-cms-grid">
+          <% if (services && services.length) { %>
+            <% services.forEach(function(svc) { %>
+              <article class="adm-card">
+                <div class="adm-card-head">
+                  <div>
+                    <span class="adm-card-ref"><%= svc.code %> · Ikon: <%= svc.icon %></span>
+                    <h3><%= svc.title %></h3>
+                  </div>
+                  <span class="adm-badge <%= svc.theme === 'lime' ? 'adm-badge-paid' : '' %>"><%= svc.theme === 'lime' ? 'Tema Lime' : 'Tema Marun' %></span>
+                </div>
+                <form method="post" action="/dashboard/services/<%= svc.id %>/update/">
+                  <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                  <div class="adm-form-grid">
+                    <label class="adm-field">
+                      Kode
+                      <input type="text" name="code" maxlength="40" value="<%= svc.code %>">
+                    </label>
+                    <label class="adm-field">
+                      Ikon
+                      <input type="text" name="icon" maxlength="8" value="<%= svc.icon %>">
+                    </label>
+                    <label class="adm-field">
+                      Judul Layanan
+                      <input type="text" name="title" required maxlength="140" value="<%= svc.title %>">
+                    </label>
+                    <label class="adm-field">
+                      Tema Kartu
+                      <select name="theme">
+                        <option value="default" <%= svc.theme === 'default' ? 'selected' : '' %>>Merah Marun (Default)</option>
+                        <option value="lime" <%= svc.theme === 'lime' ? 'selected' : '' %>>Lime Accent</option>
+                      </select>
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      Deskripsi
+                      <textarea name="description" required maxlength="600" rows="2"><%= svc.description %></textarea>
+                    </label>
+                  </div>
+                  <div class="adm-cms-footer">
+                    <button type="submit" class="adm-btn adm-btn-lime">Simpan Perubahan</button>
+                    <button type="submit" formaction="/dashboard/services/<%= svc.id %>/delete/" class="adm-btn adm-btn-danger cms-delete-btn" data-label="Hapus layanan">Hapus layanan</button>
+                  </div>
+                </form>
+              </article>
+            <% }) %>
+          <% } else { %>
+            <div class="adm-empty" style="grid-column:1 / -1">
+              <h3>Belum ada layanan</h3>
+              <p>Tambahkan layanan pertama melalui formulir di atas.</p>
+            </div>
+          <% } %>
+        </div>
+      </section>
+
+      <!-- KELOLA PAKET -->
+      <section class="adm-section" id="manage-packages">
+        <div class="adm-section-head">
+          <h2>Kelola Paket</h2>
+          <span class="adm-badge"><%= (packages || []).length %> paket tersedia</span>
+        </div>
+
+        <form method="post" action="/dashboard/packages/" class="adm-create-box">
+          <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+          <h3>+ Tambah Paket Baru</h3>
+          <p class="adm-create-sub">Paket baru otomatis tersedia di halaman utama dan tervalidasi harganya di sistem checkout &amp; pembayaran.</p>
+          <div class="adm-form-grid adm-form-grid-3">
+            <label class="adm-field">
+              Kode Paket
+              <input type="text" name="code" maxlength="40" placeholder="Contoh: 04 / VIDEO">
+            </label>
+            <label class="adm-field">
+              Simbol
+              <input type="text" name="symbol" maxlength="8" value="✳" placeholder="✳ / ◎ / ✺">
+            </label>
+            <label class="adm-field">
+              Satuan Harga
+              <input type="text" name="unit" maxlength="40" value="/ proyek" placeholder="/ proyek atau / bulan">
+            </label>
+            <label class="adm-field">
+              Nama Paket *
+              <input type="text" name="name" required maxlength="120" placeholder="Contoh: Video Reels Kit">
+            </label>
+            <label class="adm-field">
+              Harga (IDR) *
+              <input type="number" name="price" required min="1000" step="1000" placeholder="1200000">
+            </label>
+            <label class="adm-field" style="justify-content:flex-end">
+              <span class="adm-checkbox-row">
+                <input type="checkbox" name="is_featured" value="1">
+                <span>Tandai sebagai Most Popular</span>
+              </span>
+            </label>
+            <label class="adm-field adm-field-wide">
+              Deskripsi Singkat *
+              <input type="text" name="description" required maxlength="400" placeholder="Untuk brand yang ingin meningkatkan jangkauan lewat video pendek.">
+            </label>
+            <label class="adm-field adm-field-wide">
+              Daftar Fitur (1 fitur per baris) *
+              <textarea name="features" required rows="3" placeholder="6 video reels vertikal&#10;Riset hook &amp; naskah&#10;1 kali revisi per video"></textarea>
+            </label>
+          </div>
+          <div style="margin-top:14px">
+            <button type="submit" class="adm-btn adm-btn-lime">Tambah Paket ↗</button>
+          </div>
+        </form>
+
+        <div class="adm-cms-grid">
+          <% if (packages && packages.length) { %>
+            <% packages.forEach(function(pkg) { %>
+              <article class="adm-card">
+                <div class="adm-card-head">
+                  <div>
+                    <span class="adm-card-ref"><%= pkg.code %> · <%= pkg.symbol %></span>
+                    <h3><%= pkg.name %></h3>
+                  </div>
+                  <div class="adm-card-right">
+                    <span class="adm-price"><%= formatRupiah(pkg.price) %></span>
+                    <% if (pkg.is_featured) { %><span class="adm-badge adm-badge-paid">MOST POPULAR</span><% } %>
+                  </div>
+                </div>
+                <form method="post" action="/dashboard/packages/<%= pkg.id %>/update/">
+                  <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                  <div class="adm-form-grid">
+                    <label class="adm-field">
+                      Kode
+                      <input type="text" name="code" maxlength="40" value="<%= pkg.code %>">
+                    </label>
+                    <label class="adm-field">
+                      Simbol
+                      <input type="text" name="symbol" maxlength="8" value="<%= pkg.symbol %>">
+                    </label>
+                    <label class="adm-field">
+                      Nama Paket
+                      <input type="text" name="name" required maxlength="120" value="<%= pkg.name %>">
+                    </label>
+                    <label class="adm-field">
+                      Harga (IDR)
+                      <input type="number" name="price" required min="1000" step="1000" value="<%= pkg.price %>">
+                    </label>
+                    <label class="adm-field">
+                      Satuan
+                      <input type="text" name="unit" maxlength="40" value="<%= pkg.unit %>">
+                    </label>
+                    <label class="adm-field" style="justify-content:flex-end">
+                      <span class="adm-checkbox-row">
+                        <input type="checkbox" name="is_featured" value="1" <%= pkg.is_featured ? 'checked' : '' %>>
+                        <span>Most Popular</span>
+                      </span>
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      Deskripsi
+                      <input type="text" name="description" required maxlength="400" value="<%= pkg.description %>">
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      Fitur Paket (1 per baris)
+                      <textarea name="features" required rows="3"><%= (pkg.features || []).join('\n') %></textarea>
+                    </label>
+                  </div>
+                  <div class="adm-cms-footer">
+                    <button type="submit" class="adm-btn adm-btn-lime">Simpan Perubahan</button>
+                    <button type="submit" formaction="/dashboard/packages/<%= pkg.id %>/delete/" class="adm-btn adm-btn-danger cms-delete-btn" data-label="Hapus paket">Hapus paket</button>
+                  </div>
+                </form>
+              </article>
+            <% }) %>
+          <% } else { %>
+            <div class="adm-empty" style="grid-column:1 / -1">
+              <h3>Belum ada paket</h3>
+              <p>Tambahkan paket pertama melalui formulir di atas.</p>
+            </div>
+          <% } %>
+        </div>
+      </section>
+
+      <!-- KELOLA ARTIKEL -->
+      <section class="adm-section" id="manage-articles">
+        <div class="adm-section-head">
+          <h2>Kelola Artikel</h2>
+          <span class="adm-badge"><%= (articles || []).length %> total artikel</span>
+        </div>
+
+        <form method="post" action="/dashboard/articles/" class="adm-create-box">
+          <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+          <h3>+ Tulis Artikel Baru</h3>
+          <p class="adm-create-sub">Artikel berstatus Terbit akan langsung tampil di bagian Artikel pada navigasi dan beranda Socialyze.</p>
+          <div class="adm-form-grid adm-form-grid-3">
+            <label class="adm-field adm-field-wide">
+              Judul Artikel *
+              <input type="text" name="title" required maxlength="200" placeholder="Contoh: Strategi Warna Kemasan yang Bikin Produk UMKM Menonjol">
+            </label>
+            <label class="adm-field">
+              Kategori *
+              <input type="text" name="category" required maxlength="60" value="Branding" placeholder="Branding / Social Media / Content Strategy">
+            </label>
+            <label class="adm-field">
+              Penulis
+              <input type="text" name="author" maxlength="100" value="Tim Socialyze">
+            </label>
+            <label class="adm-field">
+              Estimasi Baca
+              <input type="text" name="read_time" maxlength="40" value="4 menit baca" placeholder="4 menit baca">
+            </label>
+            <label class="adm-field adm-field-wide">
+              URL / Path Gambar Sampul (opsional — default: /static/website/images/porto-1.jpg)
+              <input type="text" name="cover_image" maxlength="500" placeholder="/static/website/images/porto-1.jpg atau https://...">
+            </label>
+            <label class="adm-field adm-field-wide">
+              Ringkasan Singkat (Excerpt) *
+              <textarea name="excerpt" required maxlength="400" rows="2" placeholder="Ringkasan singkat yang muncul di kartu artikel halaman utama..."></textarea>
+            </label>
+            <label class="adm-field adm-field-wide">
+              Isi Artikel Lengkap (pisahkan paragraf dengan baris kosong) *
+              <textarea name="content" required maxlength="12000" rows="5" placeholder="Tulis isi artikel lengkap di sini..."></textarea>
+            </label>
+            <label class="adm-field adm-field-wide">
+              <span class="adm-checkbox-row">
+                <input type="checkbox" name="is_published" value="1" checked>
+                <span>Terbitkan langsung di halaman utama</span>
+              </span>
+            </label>
+          </div>
+          <div style="margin-top:14px">
+            <button type="submit" class="adm-btn adm-btn-lime">Publikasikan Artikel ↗</button>
+          </div>
+        </form>
+
+        <div class="adm-list">
+          <% if (articles && articles.length) { %>
+            <% articles.forEach(function(art) { %>
+              <article class="adm-card">
+                <div class="adm-card-head">
+                  <div class="adm-article-preview-row" style="margin-bottom:0">
+                    <img class="adm-article-thumb" src="<%= art.cover_image || '/static/website/images/porto-1.jpg' %>" alt="<%= art.title %>">
+                    <div>
+                      <span class="adm-card-ref"><%= art.category %> · <%= formatDateShort(art.created_at) %> · <%= art.read_time %></span>
+                      <h3><%= art.title %></h3>
+                    </div>
+                  </div>
+                  <span class="adm-badge <%= art.is_published ? 'adm-badge-paid' : 'adm-badge-pending' %>"><%= art.is_published ? 'Terbit' : 'Draft' %></span>
+                </div>
+                <form method="post" action="/dashboard/articles/<%= art.id %>/update/">
+                  <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                  <div class="adm-form-grid adm-form-grid-3">
+                    <label class="adm-field adm-field-wide">
+                      Judul Artikel
+                      <input type="text" name="title" required maxlength="200" value="<%= art.title %>">
+                    </label>
+                    <label class="adm-field">
+                      Kategori
+                      <input type="text" name="category" required maxlength="60" value="<%= art.category %>">
+                    </label>
+                    <label class="adm-field">
+                      Penulis
+                      <input type="text" name="author" maxlength="100" value="<%= art.author %>">
+                    </label>
+                    <label class="adm-field">
+                      Estimasi Baca
+                      <input type="text" name="read_time" maxlength="40" value="<%= art.read_time %>">
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      Gambar Sampul (URL / Path)
+                      <input type="text" name="cover_image" maxlength="500" value="<%= art.cover_image %>">
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      Ringkasan (Excerpt)
+                      <textarea name="excerpt" required maxlength="400" rows="2"><%= art.excerpt %></textarea>
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      Isi Artikel Lengkap
+                      <textarea name="content" required maxlength="12000" rows="4"><%= art.content %></textarea>
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      <span class="adm-checkbox-row">
+                        <input type="checkbox" name="is_published" value="1" <%= art.is_published ? 'checked' : '' %>>
+                        <span>Terbitkan di halaman utama (centang = Terbit, hapus centang = Draft)</span>
+                      </span>
+                    </label>
+                  </div>
+                  <div class="adm-cms-footer">
+                    <button type="submit" class="adm-btn adm-btn-lime">Simpan Artikel</button>
+                    <button type="submit" formaction="/dashboard/articles/<%= art.id %>/delete/" class="adm-btn adm-btn-danger cms-delete-btn" data-label="Hapus artikel">Hapus artikel</button>
+                  </div>
+                </form>
+              </article>
+            <% }) %>
+          <% } else { %>
+            <div class="adm-empty">
+              <h3>Belum ada artikel</h3>
+              <p>Tulis artikel pertama melalui formulir di atas.</p>
+            </div>
+          <% } %>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="adm-chat-backdrop" id="adminChatBackdrop" hidden>
+    <div class="adm-chat-drawer" role="dialog" aria-modal="true" aria-labelledby="admChatClient">
+      <div class="adm-chat-head">
+        <div>
+          <strong id="admChatClient">Live Chat Pesanan</strong>
+          <small id="admChatRef">SOC-000000</small>
+        </div>
+        <button type="button" class="adm-chat-close" id="admChatClose" aria-label="Tutup live chat">×</button>
+      </div>
+      <div class="adm-chat-info" id="admChatInfo">Memuat informasi pesanan...</div>
+      <div class="adm-chat-feed" id="admChatFeed" aria-live="polite"></div>
+      <p id="admChatError" style="margin:0 14px 8px;color:#9e1c1c;font-size:13px" hidden></p>
+      <form id="admChatForm" class="adm-chat-form">
+        <input id="admChatInput" type="text" maxlength="1000" required placeholder="Balas pesan klien secara real-time..." autocomplete="off">
+        <button type="submit" class="adm-btn adm-btn-lime">Kirim ↗</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Mobile sidebar toggle
+    const sidebar = document.getElementById('admSidebar');
+    const menuToggle = document.getElementById('admMenuToggle');
+    if (menuToggle && sidebar) {
+      menuToggle.addEventListener('click', () => {
+        const opened = sidebar.classList.toggle('is-open');
+        menuToggle.setAttribute('aria-expanded', String(opened));
+        menuToggle.textContent = opened ? '× Tutup' : '☰ Menu';
+      });
+      sidebar.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+          sidebar.classList.remove('is-open');
+          menuToggle.setAttribute('aria-expanded', 'false');
+          menuToggle.textContent = '☰ Menu';
+        });
+      });
+    }
+
+    // Two-step inline delete confirmation (avoids blocked window.confirm inside iframes)
+    document.querySelectorAll('.confirm-delete-form').forEach(form => {
+      const btn = form.querySelector('button[type="submit"]');
+      form.addEventListener('submit', event => {
+        if (!btn.classList.contains('armed')) {
+          event.preventDefault();
+          btn.classList.add('armed');
+          btn.textContent = 'Klik lagi untuk hapus';
+          setTimeout(() => {
+            btn.classList.remove('armed');
+            btn.textContent = btn.dataset.label || 'Hapus';
+          }, 4000);
+        }
+      });
+    });
+
+    // Two-step inline delete confirmation for CMS delete buttons using formaction
+    document.querySelectorAll('.cms-delete-btn').forEach(btn => {
+      btn.addEventListener('click', event => {
+        if (!btn.classList.contains('armed')) {
+          event.preventDefault();
+          btn.classList.add('armed');
+          btn.textContent = 'Klik lagi untuk hapus';
+          setTimeout(() => {
+            btn.classList.remove('armed');
+            btn.textContent = btn.dataset.label || 'Hapus';
+          }, 4000);
+        }
+      });
+    });
+
+    // Order search + status filter
+    let activeOrderFilter = 'all';
+    const orderSearch = document.getElementById('orderSearch');
+    const ordersNoMatch = document.getElementById('ordersNoMatch');
+    function applyOrderFilters() {
+      const q = (orderSearch?.value || '').trim().toLowerCase();
+      let visible = 0;
+      document.querySelectorAll('.searchable-order').forEach(card => {
+        const matchQuery = card.dataset.search.toLowerCase().includes(q);
+        const matchStatus = activeOrderFilter === 'all' || card.dataset.status === activeOrderFilter;
+        const show = matchQuery && matchStatus;
+        card.hidden = !show;
+        if (show) visible++;
+      });
+      if (ordersNoMatch) ordersNoMatch.hidden = visible > 0;
+    }
+    orderSearch?.addEventListener('input', applyOrderFilters);
+    document.querySelectorAll('[data-order-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-order-filter]').forEach(b => b.classList.toggle('active', b === btn));
+        activeOrderFilter = btn.dataset.orderFilter;
+        applyOrderFilters();
+      });
+    });
+
+    // Consultation search + status filter
+    let activeConsultFilter = 'all';
+    const consultSearch = document.getElementById('consultSearch');
+    const consultsNoMatch = document.getElementById('consultsNoMatch');
+    function applyConsultFilters() {
+      const q = (consultSearch?.value || '').trim().toLowerCase();
+      let visible = 0;
+      document.querySelectorAll('.searchable-consult').forEach(card => {
+        const matchQuery = card.dataset.search.toLowerCase().includes(q);
+        const matchStatus = activeConsultFilter === 'all' || card.dataset.status === activeConsultFilter;
+        const show = matchQuery && matchStatus;
+        card.hidden = !show;
+        if (show) visible++;
+      });
+      if (consultsNoMatch) consultsNoMatch.hidden = visible > 0;
+    }
+    consultSearch?.addEventListener('input', applyConsultFilters);
+    document.querySelectorAll('[data-consult-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-consult-filter]').forEach(b => b.classList.toggle('active', b === btn));
+        activeConsultFilter = btn.dataset.consultFilter;
+        applyConsultFilters();
+      });
+    });
+
+    // CSV Export
+    const csvRows = [
+      ['ID','Tanggal','Nama','Email','WhatsApp','Paket','Total','Metode Pembayaran','Status Pembayaran','ID Midtrans','Status Pesanan','Catatan'],
+      <% orders.forEach(function(order) { %>
+        ["<%- escapeJs(order.reference) %>","<%- escapeJs(order.created_at.toISOString()) %>","<%- escapeJs(order.name) %>","<%- escapeJs(order.email) %>","<%- escapeJs(order.phone) %>","<%- escapeJs((order.items || []).map(function(i){ return i.name; }).join('; ')) %>",<%= order.total %>,"<%- escapeJs(order.payment_method) %>","<%- escapeJs(order.payment_status) %>","<%- escapeJs(order.midtrans_transaction_id || '') %>","<%- escapeJs(order.status) %>","<%- escapeJs(order.notes) %>"],
+      <% }) %>
+    ];
+    document.getElementById('exportOrders')?.addEventListener('click', () => {
+      if (csvRows.length === 1) return;
+      const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const csv = '\uFEFF' + csvRows.map(row => row.map(q).join(',')).join('\r\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'socialyze-orders.csv'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Real-time Admin Live Chat Drawer (/ws/orders)
+    (function initAdminLiveChat() {
+      const backdrop = document.getElementById('adminChatBackdrop');
+      const closeBtn = document.getElementById('admChatClose');
+      const clientTitle = document.getElementById('admChatClient');
+      const refTitle = document.getElementById('admChatRef');
+      const infoBar = document.getElementById('admChatInfo');
+      const feed = document.getElementById('admChatFeed');
+      const form = document.getElementById('admChatForm');
+      const input = document.getElementById('admChatInput');
+      const errEl = document.getElementById('admChatError');
+      const csrfToken = '<%= csrfToken %>';
+
+      let currentRef = '';
+      let ws = null;
+      let reconnectTimer = null;
+      let renderedIds = new Set();
+
+      function disconnect() {
+        if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+        if (ws) { try { ws.onclose = null; ws.close(); } catch {} ws = null; }
+      }
+
+      function updateBadgeCount(reference, count) {
+        const el = document.querySelector(`[data-chat-count="${CSS.escape(reference)}"]`);
+        if (el) el.textContent = String(count);
+      }
+
+      function buildBubble(msg) {
+        const div = document.createElement('div');
+        div.className = `adm-chat-msg ${msg.senderRole === 'admin' ? 'adm-chat-msg-admin' : 'adm-chat-msg-client'}`;
+        const body = document.createElement('div');
+        body.textContent = msg.message;
+        const meta = document.createElement('span');
+        meta.className = 'adm-chat-meta';
+        meta.textContent = `${msg.senderName} · ${msg.createdAt}`;
+        div.appendChild(body);
+        div.appendChild(meta);
+        return div;
+      }
+
+      function renderMessages(messages) {
+        renderedIds = new Set();
+        feed.textContent = '';
+        if (!messages.length) {
+          const p = document.createElement('p');
+          p.className = 'adm-chat-empty';
+          p.textContent = 'Belum ada pesan dari klien. Kirim pesan untuk memulai percakapan.';
+          feed.appendChild(p);
+        } else {
+          messages.forEach(msg => {
+            if (renderedIds.has(msg.id)) return;
+            renderedIds.add(msg.id);
+            feed.appendChild(buildBubble(msg));
+          });
+        }
+        updateBadgeCount(currentRef, renderedIds.size);
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function appendMessage(msg) {
+        if (!msg || renderedIds.has(msg.id)) return;
+        const empty = feed.querySelector('.adm-chat-empty');
+        if (empty) empty.remove();
+        renderedIds.add(msg.id);
+        feed.appendChild(buildBubble(msg));
+        updateBadgeCount(currentRef, renderedIds.size);
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function openDrawer(reference, clientName) {
+        currentRef = reference;
+        clientTitle.textContent = clientName || 'Klien';
+        refTitle.textContent = reference;
+        infoBar.textContent = 'Menghubungkan ruang chat real-time...';
+        if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
+        backdrop.hidden = false;
+        connect(reference);
+        setTimeout(() => input?.focus(), 60);
+      }
+
+      function closeDrawer() {
+        backdrop.hidden = true;
+        currentRef = '';
+        disconnect();
+      }
+
+      function connect(reference) {
+        disconnect();
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(`${proto}//${window.location.host}/ws/orders`);
+        ws = socket;
+
+        socket.addEventListener('open', () => {
+          socket.send(JSON.stringify({ type: 'room:join', reference }));
+        });
+
+        socket.addEventListener('message', event => {
+          let data;
+          try { data = JSON.parse(event.data); } catch { return; }
+          if (data.type === 'room:state') {
+            infoBar.textContent = `Status: ${data.order.status} · Pembayaran: ${data.order.paymentStatus}`;
+            renderMessages(data.messages || []);
+          } else if (data.type === 'order:updated') {
+            infoBar.textContent = `Status: ${data.order.status} · Pembayaran: ${data.order.paymentStatus}`;
+          } else if (data.type === 'chat:message') {
+            appendMessage(data.message);
+          } else if (data.type === 'error' && errEl) {
+            errEl.textContent = data.error || 'Terjadi kesalahan.';
+            errEl.hidden = false;
+          }
+        });
+
+        socket.addEventListener('close', () => {
+          if (!backdrop.hidden && currentRef) {
+            reconnectTimer = setTimeout(() => {
+              if (!backdrop.hidden && currentRef) connect(currentRef);
+            }, 1800);
+          }
+        });
+      }
+
+      document.querySelectorAll('.open-admin-chat').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openDrawer(btn.dataset.ref, btn.dataset.client);
+        });
+      });
+
+      closeBtn?.addEventListener('click', closeDrawer);
+      backdrop?.addEventListener('click', e => {
+        if (e.target === backdrop) closeDrawer();
+      });
+
+      form?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text || !currentRef) return;
+        if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
+        input.value = '';
+
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'chat:send', reference: currentRef, message: text }));
+          return;
+        }
+
+        try {
+          const resp = await fetch(`/api/orders/${encodeURIComponent(currentRef)}/chat/`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+            body: JSON.stringify({ message: text }),
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) throw new Error(data.error || 'Pesan gagal dikirim.');
+          if (data.message) appendMessage(data.message);
+        } catch (err) {
+          if (errEl) { errEl.textContent = err.message; errEl.hidden = false; }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "SOCIALYZE — Creative Agency",
+  "description": "Socialyze Creative Agency — branding, social media management, dan content creation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
