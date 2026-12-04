@@ -35,27 +35,133 @@ function isSafeHttpUrl(raw) {
   }
 }
 
+const quickAddTemplateHtml = $("#summaryItems")?.innerHTML || "";
+
+function setCheckoutError(msg) {
+  const errEl = $("#checkoutInlineError");
+  if (!errEl) return;
+  errEl.textContent = msg || "";
+  errEl.hidden = !msg;
+}
+
+function getGroupedCart() {
+  const map = new Map();
+  cart.forEach(item => {
+    const key = String(item.name || "");
+    const price = Number(item.price || 0);
+    if (!map.has(key)) {
+      map.set(key, { name: key, price, qty: 0 });
+    }
+    map.get(key).qty += 1;
+  });
+  return [...map.values()];
+}
+
 function saveCart() { localStorage.setItem(CART_KEY, JSON.stringify(cart)); renderCart(); }
 function renderCart() {
-  $("#cartCount").textContent = cart.length;
-  $("#cartText").textContent = cart.length ? cart.map(item => item.name).join(", ") : "Belum ada paket dipilih";
+  const grouped = getGroupedCart();
   const total = cart.reduce((sum, item) => sum + Number(item.price || 0), 0);
-  const cartTotal = $("#cartTotal"); if (cartTotal) cartTotal.textContent = rupiah(total);
+
+  const cartCount = $("#cartCount");
+  if (cartCount) cartCount.textContent = cart.length;
+  const cartText = $("#cartText");
+  if (cartText) {
+    cartText.textContent = grouped.length
+      ? grouped.map(item => (item.qty > 1 ? `${item.name} ×${item.qty}` : item.name)).join(", ")
+      : "Belum ada paket dipilih";
+  }
+  const cartTotal = $("#cartTotal");
+  if (cartTotal) cartTotal.textContent = rupiah(total);
   const cartItems = $("#cartItems");
-  if (cartItems) cartItems.innerHTML = cart.length ? cart.map((item, i) => `<div class="cart-item"><span><b>${escapeHtml(item.name)}</b><small>${rupiah(item.price)}</small></span><button type="button" class="cart-remove" data-remove-cart="${i}" aria-label="Hapus ${escapeHtml(item.name)}">🗑 Hapus</button></div>`).join("") : '<p class="cart-empty">Keranjang masih kosong. Pilih paket di atas untuk memulai.</p>';
-  $("#summaryItems").innerHTML = cart.length ? cart.map((item, i) => `<div class="summary-line"><span>${escapeHtml(item.name)}</span><span>${rupiah(item.price)}</span></div>`).join("") : "<p>Belum ada paket.</p>";
-  $("#summaryTotal").textContent = rupiah(total);
+  if (cartItems) {
+    cartItems.innerHTML = grouped.length
+      ? grouped.map(item => `
+          <div class="cart-item">
+            <span>
+              <b>${escapeHtml(item.name)}${item.qty > 1 ? ` ×${item.qty}` : ""}</b>
+              <small>${rupiah(item.price * item.qty)}</small>
+            </span>
+            <button type="button" class="cart-remove" data-qty-dec="${escapeHtml(item.name)}" aria-label="Kurangi ${escapeHtml(item.name)}">Hapus</button>
+          </div>
+        `).join("")
+      : '<p class="cart-empty">Keranjang masih kosong. Pilih paket di atas untuk memulai.</p>';
+  }
+
+  const metaLine = $("#cartMetaLine");
+  if (metaLine) {
+    metaLine.textContent = `${cart.length} paket dipilih · ${rupiah(total)}`;
+  }
+  const clearBtnModal = $("#clearCartModal");
+  if (clearBtnModal) clearBtnModal.hidden = cart.length === 0;
+
+  const summaryItems = $("#summaryItems");
+  if (summaryItems) {
+    if (grouped.length) {
+      summaryItems.innerHTML = grouped.map(item => `
+        <div class="order-item-row">
+          <div class="order-item-info">
+            <strong>${escapeHtml(item.name)}</strong>
+            <small>${rupiah(item.price * item.qty)}</small>
+          </div>
+          <div class="order-qty-ctrl" aria-label="Atur jumlah ${escapeHtml(item.name)}">
+            <button type="button" class="order-qty-btn" data-qty-dec="${escapeHtml(item.name)}" aria-label="Kurangi ${escapeHtml(item.name)}">−</button>
+            <span class="order-qty-val">${item.qty}</span>
+            <button type="button" class="order-qty-btn" data-qty-inc="${escapeHtml(item.name)}" data-qty-price="${item.price}" aria-label="Tambah ${escapeHtml(item.name)}">+</button>
+          </div>
+        </div>
+      `).join("");
+    } else if (quickAddTemplateHtml) {
+      summaryItems.innerHTML = quickAddTemplateHtml;
+    } else {
+      summaryItems.innerHTML = '<div class="order-empty-state"><p>Belum ada paket dipilih. Pilih paket terlebih dahulu.</p></div>';
+    }
+  }
+  const summaryTotal = $("#summaryTotal");
+  if (summaryTotal) summaryTotal.textContent = rupiah(total);
+
+  const selectedNames = new Set(grouped.map(g => g.name));
+  $$(".package-card").forEach(card => {
+    const pkgBtn = card.querySelector(".add-package");
+    card.classList.toggle("is-picked", Boolean(pkgBtn && selectedNames.has(pkgBtn.dataset.package)));
+  });
+
+  if (cart.length) setCheckoutError("");
 }
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
 }
 document.addEventListener("click", event => {
+  const decBtn = event.target.closest("[data-qty-dec]");
+  if (decBtn) {
+    const targetName = decBtn.dataset.qtyDec;
+    const idx = cart.findIndex(item => item.name === targetName);
+    if (idx !== -1) { cart.splice(idx, 1); saveCart(); }
+    return;
+  }
+  const incBtn = event.target.closest("[data-qty-inc]");
+  if (incBtn) {
+    cart.push({ name: incBtn.dataset.qtyInc, price: Number(incBtn.dataset.qtyPrice || 0) });
+    saveCart();
+    return;
+  }
+  const quickBtn = event.target.closest("[data-quick-add]");
+  if (quickBtn) {
+    cart.push({ name: quickBtn.dataset.quickAdd, price: Number(quickBtn.dataset.quickPrice || 0) });
+    saveCart();
+    return;
+  }
   const removeButton = event.target.closest("[data-remove-cart]");
   if (removeButton) { cart.splice(Number(removeButton.dataset.removeCart), 1); saveCart(); return; }
 });
 $("#clearCart")?.addEventListener("click", () => {
   if (!cart.length) return;
-  if (confirm("Hapus semua layanan dari keranjang?")) { cart = []; saveCart(); }
+  cart = [];
+  saveCart();
+});
+$("#clearCartModal")?.addEventListener("click", () => {
+  if (!cart.length) return;
+  cart = [];
+  saveCart();
 });
 $("#cancelCheckout")?.addEventListener("click", () => closeModal("checkoutModal"));
 
@@ -63,17 +169,51 @@ $$(".add-package").forEach(button => button.addEventListener("click", () => {
   cart.push({ name: button.dataset.package, price: Number(button.dataset.price) });
   saveCart();
   const oldText = button.innerHTML;
-  button.innerHTML = "Ditambahkan ✓";
-  setTimeout(() => button.innerHTML = oldText, 1200);
-  $("#cartCount").animate?.([{ transform:"scale(1)" },{ transform:"scale(1.35)" },{ transform:"scale(1)" }], { duration:350 });
+  button.innerHTML = "<span>Ditambahkan</span><span aria-hidden=\"true\">✓</span>";
+  setTimeout(() => button.innerHTML = oldText, 1100);
+  $("#cartCount")?.animate?.([{ transform:"scale(1)" },{ transform:"scale(1.35)" },{ transform:"scale(1)" }], { duration:350 });
 }));
+
+$$("[data-toggle-pkg-details]").forEach(toggleBtn => {
+  toggleBtn.addEventListener("click", () => {
+    const targetId = toggleBtn.dataset.togglePkgDetails;
+    const drawer = targetId ? document.getElementById(targetId) : null;
+    if (!drawer) return;
+    const willOpen = !drawer.classList.contains("is-open");
+    drawer.classList.toggle("is-open", willOpen);
+    toggleBtn.setAttribute("aria-expanded", String(willOpen));
+    const plusEl = toggleBtn.querySelector(".pkg-toggle-plus");
+    if (plusEl) plusEl.textContent = willOpen ? "×" : "+";
+  });
+});
+
+function syncPaymentMethodUi() {
+  const radios = $$('#checkoutForm input[name="payment"]');
+  let isMidtrans = true;
+  radios.forEach(radio => {
+    const card = radio.closest(".order-pay-card");
+    if (card) card.classList.toggle("is-selected", radio.checked);
+    if (radio.checked) {
+      isMidtrans = String(radio.value || "").toLowerCase().includes("midtrans");
+    }
+  });
+  const submitBtn = $("#checkoutSubmitBtn");
+  if (submitBtn && !submitBtn.disabled) {
+    submitBtn.textContent = isMidtrans ? "Bayar dengan QR Midtrans ↗" : "Lanjut Transfer Manual ↗";
+  }
+}
+$$('#checkoutForm input[name="payment"]').forEach(radio => {
+  radio.addEventListener("change", syncPaymentMethodUi);
+});
+syncPaymentMethodUi();
+
 function openModal(id) {
   const modal = document.getElementById(id);
   if (!modal) return;
   modal.classList.add("is-open");
   modal.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");
-  const focusable = $("button, input, textarea, a", modal);
+  const focusable = $("input, textarea, button, a", modal);
   setTimeout(() => focusable?.focus(), 50);
 }
 function closeModal(id) {
@@ -83,13 +223,15 @@ function closeModal(id) {
   modal.setAttribute("aria-hidden", "true");
   if (!$(".modal-backdrop.is-open")) document.body.classList.remove("modal-open");
 }
-$("#openCheckout").addEventListener("click", () => {
+$("#openCheckout")?.addEventListener("click", () => {
   if (!cart.length) {
-    $("#packages").scrollIntoView({ behavior:"smooth" });
-    $("#cartText").textContent = "Pilih paket di atas terlebih dahulu.";
+    $("#packages")?.scrollIntoView({ behavior: "smooth" });
+    if ($("#cartText")) $("#cartText").textContent = "Pilih paket di atas terlebih dahulu.";
     return;
   }
+  setCheckoutError("");
   renderCart();
+  syncPaymentMethodUi();
   openModal("checkoutModal");
 });
 $$("[data-close]").forEach(button => button.addEventListener("click", () => closeModal(button.dataset.close)));
@@ -518,15 +660,27 @@ const midtransSheet = (() => {
 
 $("#checkoutForm").addEventListener("submit", async event => {
   event.preventDefault();
-  if (!cart.length) return;
+  setCheckoutError("");
   const formEl = event.currentTarget;
+  if (!cart.length) {
+    setCheckoutError("Pilih minimal 1 paket layanan terlebih dahulu.");
+    $("#summaryItems")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return;
+  }
+  if (!formEl.checkValidity()) {
+    formEl.reportValidity();
+    return;
+  }
   const form = new FormData(formEl);
   const payment = String(form.get("payment") || "");
   const customerEmail = String(form.get("email") || "").trim();
-  if (!payment) return;
+  if (!payment) {
+    setCheckoutError("Pilih metode pembayaran terlebih dahulu.");
+    return;
+  }
   const submitButton = formEl.querySelector('button[type="submit"]');
   const oldText = submitButton.textContent;
-  submitButton.disabled = true; submitButton.textContent = 'Memproses...';
+  submitButton.disabled = true; submitButton.textContent = 'Menyiapkan pembayaran...';
   try {
     const order = await postJSON('/api/orders/', {
       name: form.get('name'), email: customerEmail, phone: form.get('phone'),
@@ -534,7 +688,7 @@ $("#checkoutForm").addEventListener("submit", async event => {
     });
     saveLastOrder(order.id, customerEmail);
     closeModal("checkoutModal");
-    cart = []; saveCart(); formEl.reset();
+    cart = []; saveCart(); formEl.reset(); syncPaymentMethodUi();
 
     const isMidtrans = payment.toLowerCase().includes("midtrans");
 
@@ -603,15 +757,13 @@ $("#checkoutForm").addEventListener("submit", async event => {
       midtransSheet.open(order, !isMidtrans);
     }
   } catch (error) {
-    const note = $("#successNote");
-    if ($("#successTitle")) $("#successTitle").textContent = "Terjadi kendala";
-    if ($("#successMessage")) $("#successMessage").textContent = error.message;
-    if (note) note.textContent = "Periksa kembali data pesanan kamu lalu coba lagi.";
-    if ($("#checkPaymentStatusBtn")) $("#checkPaymentStatusBtn").style.display = "none";
-    if ($("#openSandboxPreviewBtn")) $("#openSandboxPreviewBtn").style.display = "none";
-    openModal("successModal");
+    setCheckoutError(error.message || "Terjadi kendala saat membuat pesanan. Periksa kembali data kamu lalu coba lagi.");
   }
-  finally { submitButton.disabled = false; submitButton.textContent = oldText; }
+  finally {
+    submitButton.disabled = false;
+    submitButton.textContent = oldText;
+    syncPaymentMethodUi();
+  }
 });
 
 $("#openConsultation").addEventListener("click", () => openModal("consultationModal"));
@@ -678,71 +830,7 @@ const footerConsultation = document.getElementById('footerConsultation');
 if (footerConsultation) footerConsultation.addEventListener('click', () => document.getElementById('openConsultation')?.click());
 
 
-/* Guided, app-like steps for consultation and service ordering */
-(function initGuidedFlows(){
-  function makeProgress(form, count){
-    const bar=document.createElement('div'); bar.className='flow-progress'; bar.setAttribute('aria-label','Progress proses');
-    for(let i=0;i<count;i++){const s=document.createElement('span'); if(i===0)s.classList.add('active'); bar.appendChild(s);}
-    form.parentNode.insertBefore(bar,form);
-    return bar;
-  }
-  function addStepControls(step, index, count, onBack, onNext, lastLabel){
-    const actions=document.createElement('div'); actions.className='flow-actions';
-    if(index>0){const back=document.createElement('button');back.type='button';back.className='button button-cancel';back.textContent='← Kembali';back.addEventListener('click',onBack);actions.appendChild(back);}
-    const next=document.createElement('button');next.type='button';next.className='button button-lime';next.textContent=index===count-1?lastLabel:'Lanjutkan →';next.addEventListener('click',onNext);actions.appendChild(next);
-    step.appendChild(actions);
-  }
-  function setupWizard(form, groups, progress, finalLabel, beforeFinish){
-    if(!form || form.dataset.wizardReady) return;
-    form.dataset.wizardReady='1';
-    const steps=[];
-    const anchor=form.firstChild;
-    groups.forEach((nodes,i)=>{
-      const step=document.createElement('section');step.className='flow-step';step.hidden=i!==0;
-      const label=document.createElement('p');label.className='flow-step-label';label.textContent=`LANGKAH 0${i+1} / 0${groups.length}`;
-      step.appendChild(label);
-      nodes.forEach(node=>step.appendChild(node));
-      form.insertBefore(step,anchor); steps.push(step);
-    });
-    const bar=makeProgress(form,steps.length);
-    let current=0;
-    function show(n){current=n;steps.forEach((s,i)=>s.hidden=i!==n);[...bar.children].forEach((s,i)=>s.classList.toggle('active',i<=n));bar.setAttribute('aria-valuenow',String(n+1));form.closest('.modal')?.scrollTo({top:0,behavior:'smooth'});}
-    steps.forEach((step,i)=>addStepControls(step,i,steps.length,()=>show(i-1),()=>{
-      const required=[...step.querySelectorAll('input[required],select[required],textarea[required]')];
-      for(const field of required){if(!field.checkValidity()){field.reportValidity();return;}}
-      if(i===steps.length-1){if(beforeFinish)beforeFinish();const submit=form.querySelector('button[type="submit"]');if(submit)submit.click();else form.requestSubmit();}
-      else show(i+1);
-    },finalLabel));
-    form.addEventListener('submit',e=>{if(current!==steps.length-1){e.preventDefault();show(current);}});
-  }
-  const consult=document.querySelector('#consultationForm');
-  if(consult){
-    const grid=consult.querySelector('.consultation-form-grid');
-    const labels=[...grid.querySelectorAll(':scope > label')];
-    const disclaimer=consult.querySelector('.summary-disclaimer');
-    const submit=consult.querySelector('button[type="submit"]');
-    const groups=[labels.slice(0,2),labels.slice(2,4),labels.slice(4)];
-    setupWizard(consult,groups,null,'Kirim permintaan ↗');
-    // Keep final submission controls on the final step.
-    const finalStep=consult.querySelectorAll('.flow-step')[2];
-    if(disclaimer)finalStep.appendChild(disclaimer);
-    if(submit)finalStep.appendChild(submit);
-  }
-  const checkout=document.querySelector('#checkoutForm');
-  if(checkout){
-    const fields=checkout.querySelector('.form-fields');
-    const labels=[...fields.children];
-    const layout=checkout.querySelector('.checkout-layout');
-    const aside=checkout.querySelector('.order-summary');
-    const groups=[labels.slice(0,3),labels.slice(3,4),labels.slice(4)];
-    setupWizard(checkout,groups,null,'Buat permintaan ↗');
-    // Move summary into a final review step, so order details are confirmed at the end.
-    const steps=[...checkout.querySelectorAll('.flow-step')];
-    if(aside){steps[2].appendChild(aside);}
-    // The checkout layout is only a structural wrapper after the fields are distributed.
-    checkout.querySelectorAll('.flow-step').forEach(step=>{step.style.maxWidth='1180px';});
-  }
-})();
+/* Single-view forms: no multi-step checkout/consultation wizard needed */
 
 /* Real-time Order Completion Info & Live Chat Hub (/ws/orders) + Post-Payment Homepage Return */
 (function initOrderHubAndPaymentReturn() {

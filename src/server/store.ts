@@ -4,6 +4,9 @@ import type { PaymentStatus } from './midtrans.js';
 import { mysqlSync } from './mysql-sync.js';
 
 export const ALLOWED_PACKAGES: Record<string, number> = {
+  'Paket Starter Branding': 700000,
+  'Paket Silver Sosial Media': 1600000,
+  'Paket Gold Digital Strategy': 2500000,
   'Brand Starter': 750000,
   'Social Boost': 1500000,
   'Campaign Kit': 2500000,
@@ -113,6 +116,9 @@ export interface PackageRecord {
   price: number;
   unit: string;
   features: string[];
+  detail_title?: string;
+  detail_features?: string[];
+  detail_note?: string;
   is_featured: boolean;
   created_at: Date;
 }
@@ -624,37 +630,80 @@ export class AppStore {
     this.packages = [
       {
         id: this.nextPackageId++,
-        code: '01 / STARTER',
+        code: 'STARTER BRANDING',
         symbol: '✳',
-        name: 'Brand Starter',
-        description: 'Untuk bisnis yang ingin mulai membangun identitas.',
-        price: 750000,
-        unit: '/ proyek',
-        features: ['Logo utama & variasi', 'Palet warna dan font', 'Mini brand guide'],
+        name: 'Paket Starter Branding',
+        description: 'Bangun identitas visual bisnis yang profesional, konsisten, dan mudah dikenali.',
+        price: 700000,
+        unit: '/ project',
+        features: [
+          '1 desain logo utama',
+          '2 alternatif konsep logo',
+          'Palet warna dan rekomendasi tipografi',
+          'Mini brand guide',
+        ],
+        detail_title: 'DETAIL PAKET & REVISI',
+        detail_features: [
+          'Desain kartu nama atau business card',
+          'Panduan penggunaan logo sederhana',
+          'File final format PNG, JPG, dan PDF',
+          '3 kali revisi desain',
+          'Konsultasi konsep branding',
+          'Estimasi pengerjaan 5–7 hari kerja',
+        ],
         is_featured: false,
         created_at: now,
       },
       {
         id: this.nextPackageId++,
-        code: '02 / GROWTH',
+        code: 'SILVER SOCIAL MEDIA',
         symbol: '◎',
-        name: 'Social Boost',
-        description: 'Untuk brand yang ingin konsisten di media sosial.',
-        price: 1500000,
+        name: 'Paket Silver Sosial Media',
+        description: 'Kelola media sosial dengan konten kreatif dan perencanaan yang konsisten.',
+        price: 1600000,
         unit: '/ bulan',
-        features: ['12 desain konten', 'Caption dasar', 'Content calendar'],
+        features: [
+          '12 desain konten feed Instagram',
+          '4 video pendek Reels atau TikTok',
+          'Caption dan copywriting konten',
+          'Kalender konten bulanan',
+        ],
+        detail_title: 'DETAIL PAKET & REVISI',
+        detail_features: [
+          'Riset ide dan tema konten',
+          'Rekomendasi hashtag yang relevan',
+          'Desain mengikuti identitas visual brand',
+          '3 kali revisi desain/konten',
+          'Rekomendasi waktu publikasi',
+          'Laporan performa konten sederhana setiap bulan',
+        ],
         is_featured: true,
         created_at: now,
       },
       {
         id: this.nextPackageId++,
-        code: '03 / SIGNATURE',
+        code: 'GOLD DIGITAL STRATEGY',
         symbol: '✺',
-        name: 'Campaign Kit',
-        description: 'Untuk campaign yang butuh visual konsisten.',
+        name: 'Paket Gold Digital Strategy',
+        description: 'Strategi pemasaran digital terpadu untuk memperkuat brand dan menjangkau audiens.',
         price: 2500000,
-        unit: '/ proyek',
-        features: ['Key visual campaign', '5 materi turunan', '2 kali revisi'],
+        unit: '/ bulan',
+        features: [
+          '20 desain konten media sosial',
+          '8 video pendek Reels atau TikTok',
+          'Strategi dan kalender konten bulanan',
+          'Perencanaan kampanye digital dan Ads',
+        ],
+        detail_title: 'DETAIL PAKET & PENGELOLAAN',
+        detail_features: [
+          'Analisis target audiens dan karakter brand',
+          'Copywriting dan caption konten',
+          'Pengaturan dan monitoring kampanye iklan',
+          '3 kali revisi desain/konten',
+          'Evaluasi performa konten dan kampanye',
+          'Laporan pemasaran bulanan dan rekomendasi optimasi',
+        ],
+        detail_note: 'Biaya anggaran iklan (ad spend) tidak termasuk harga paket.',
         is_featured: false,
         created_at: now,
       },

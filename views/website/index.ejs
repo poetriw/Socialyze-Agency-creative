@@ -872,6 +872,759 @@
       .article-reader-content { padding: 20px; }
       .article-reader-hero { height: 190px; }
     }
+
+    /* Unified Single-Step Checkout Modal */
+    #checkoutModal {
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(34, 4, 5, 0.84);
+    }
+    #checkoutModal .order-unified {
+      width: min(940px, 96vw);
+      max-width: 940px;
+      max-height: 92vh;
+      overflow-y: auto;
+      margin: auto;
+      background: #fffdf2;
+      color: #430709;
+      border: 1px solid #e2d6ae;
+      border-radius: 18px;
+      padding: 32px;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+    #checkoutModal .modal-close {
+      position: absolute;
+      right: 16px;
+      top: 16px;
+      z-index: 4;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid #dfd3a7;
+      background: #f6efcf;
+      color: #430709;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    #checkoutModal .modal-close:hover {
+      background: #6b0b0d;
+      border-color: #6b0b0d;
+      color: #fff8ca;
+    }
+    .order-unified-head {
+      padding-right: 44px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid #e6dab4;
+      flex-wrap: wrap;
+    }
+    .order-unified-head h3 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 2.4vw, 28px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: #430709;
+    }
+    .order-unified-head p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #6b4e48;
+      max-width: 560px;
+    }
+    .order-unified-meta {
+      font-family: 'DM Mono', monospace;
+      font-size: 12.5px;
+      color: #6b0b0d;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .order-unified-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+      gap: 28px;
+      align-items: start;
+    }
+    .order-form-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .order-field-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .order-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #430709;
+    }
+    .order-field span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .order-field-opt {
+      font-weight: 400;
+      color: #846a62;
+      font-size: 12px;
+    }
+    .order-field input,
+    .order-field textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #d7caa0;
+      background: #ffffff;
+      color: #430709;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font: 400 14px 'Space Grotesk', system-ui, sans-serif;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .order-field input::placeholder,
+    .order-field textarea::placeholder {
+      color: #9e8a7f;
+    }
+    .order-field input:focus,
+    .order-field textarea:focus {
+      outline: none;
+      border-color: #6b0b0d;
+      box-shadow: 0 0 0 3px rgba(107, 11, 13, 0.12);
+    }
+    .order-field textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+    .order-pay-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .order-pay-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #430709;
+    }
+    .order-pay-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .order-pay-card {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #dfd3aa;
+      background: #ffffff;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .order-pay-card:hover {
+      border-color: #a14d4f;
+    }
+    .order-pay-card.is-selected {
+      border-color: #6b0b0d;
+      background: #fdf6dc;
+    }
+    .order-pay-card input[type="radio"] {
+      margin: 2px 0 0;
+      accent-color: #6b0b0d;
+      flex-shrink: 0;
+    }
+    .order-pay-card-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .order-pay-card-copy strong {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #430709;
+      line-height: 1.25;
+    }
+    .order-pay-card-copy small {
+      font-size: 12px;
+      color: #6b4e48;
+      line-height: 1.4;
+    }
+    .order-summary-col {
+      background: #f6efcf;
+      border: 1px solid #e3d6ad;
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .order-summary-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .order-summary-head h4 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #430709;
+    }
+    .order-clear-btn {
+      background: transparent;
+      border: 0;
+      padding: 4px 2px;
+      font: 500 12px 'Space Grotesk', sans-serif;
+      color: #8a2325;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .order-clear-btn:hover {
+      color: #430709;
+    }
+    .order-clear-btn[hidden] {
+      display: none;
+    }
+    .order-summary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .order-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 12px;
+      background: #fffdf5;
+      border: 1px solid #e6dab4;
+      border-radius: 10px;
+    }
+    .order-item-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .order-item-info strong {
+      font-size: 13.5px;
+      color: #430709;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .order-item-info small {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: #6b4e48;
+      font-variant-numeric: tabular-nums;
+    }
+    .order-qty-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .order-qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid #d5c79d;
+      background: #ffffff;
+      color: #430709;
+      font: 700 14px 'Space Grotesk', sans-serif;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-grid;
+      place-items: center;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .order-qty-btn:hover {
+      background: #6b0b0d;
+      border-color: #6b0b0d;
+      color: #fff8ca;
+    }
+    .order-qty-val {
+      min-width: 20px;
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #430709;
+      font-variant-numeric: tabular-nums;
+    }
+    .order-empty-state {
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px dashed #cfc090;
+      background: rgba(255, 253, 242, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .order-empty-state p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #6b4e48;
+    }
+    .order-quick-picks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .order-quick-btn {
+      border: 1px solid #cbbd91;
+      background: #ffffff;
+      color: #430709;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font: 600 12px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .order-quick-btn:hover {
+      background: #6b0b0d;
+      border-color: #6b0b0d;
+      color: #fff8ca;
+    }
+    .order-summary-divider {
+      height: 1px;
+      background: #dfd2a6;
+      margin: 2px 0;
+    }
+    .order-total-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .order-total-row span {
+      font-size: 13px;
+      font-weight: 600;
+      color: #6b4e48;
+    }
+    .order-total-row strong {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #6b0b0d;
+      font-variant-numeric: tabular-nums;
+    }
+    .order-inline-error {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #f8d8d8;
+      color: #7c1416;
+      font-size: 13px;
+      line-height: 1.45;
+      border: 1px solid #e6b3b4;
+    }
+    .order-inline-error[hidden] {
+      display: none;
+    }
+    .order-submit-btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 13px 18px;
+      border: 0;
+      border-radius: 11px;
+      background: #6b0b0d;
+      color: #fff8ca;
+      font: 700 14.5px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.12s ease;
+    }
+    .order-submit-btn:hover {
+      background: #430709;
+      transform: translateY(-1px);
+    }
+    .order-submit-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+      transform: none;
+    }
+    .order-submit-note {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #755b52;
+      text-align: center;
+    }
+    .order-cancel-btn {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #d5c79d;
+      background: transparent;
+      color: #5c433e;
+      font: 600 13px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .order-cancel-btn:hover {
+      background: #ece3be;
+      color: #430709;
+    }
+    .package-card.is-picked {
+      box-shadow: 0 0 0 2px #d5de85, 0 22px 46px rgba(18, 2, 3, 0.36);
+    }
+
+    /* Elongated Rounded Package Cards (matching user reference) */
+    #packages .section-heading h2 {
+      font-style: normal;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+    .pkg-heading-lime {
+      color: #d5de85;
+      font-style: normal;
+    }
+    #packages .package-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      align-items: stretch;
+    }
+    #packages .package-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: #fff8ca;
+      color: #430709;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 248, 202, 0.25);
+      padding: 36px 32px 32px;
+      min-height: 640px;
+      box-shadow: 0 18px 40px rgba(18, 2, 3, 0.24);
+      transform: none;
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s ease;
+    }
+    #packages .package-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 26px 54px rgba(18, 2, 3, 0.38);
+    }
+    #packages .package-card.package-featured {
+      background: #d5de85;
+      color: #430709;
+      padding-top: 48px;
+      transform: none;
+    }
+    #packages .package-card.package-featured:hover {
+      transform: translateY(-6px);
+    }
+    #packages .package-card .popular-tag {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #6b0b0d;
+      color: #fff8ca;
+      font: 500 10.5px 'DM Mono', monospace;
+      letter-spacing: 0.14em;
+      padding: 9px 22px 10px;
+      border-radius: 0 0 12px 12px;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(67, 7, 9, 0.24);
+    }
+    #packages .package-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0;
+      font-family: 'DM Mono', monospace;
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+      color: #5b372c;
+    }
+    #packages .package-symbol {
+      font-size: 22px;
+      line-height: 1;
+      color: #6b0b0d;
+    }
+    #packages .package-card h3 {
+      margin: 34px 0 16px;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      color: #240607;
+    }
+    #packages .package-card > p {
+      margin: 0 0 32px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: #5b3e36;
+      min-height: 48px;
+    }
+    #packages .package-card .price {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0 0 26px;
+      font-size: clamp(32px, 2.7vw, 38px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #430709;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    #packages .package-card .price span {
+      font-size: 13.5px;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: #430709;
+    }
+    .pkg-features-wrap {
+      border-top: 1px solid rgba(67, 7, 9, 0.14);
+      padding-top: 20px;
+      margin-bottom: 24px;
+    }
+    .pkg-features-label {
+      margin: 0 0 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(67, 7, 9, 0.12);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.13em;
+      color: #6b0b0d;
+      text-transform: uppercase;
+    }
+    #packages .package-card ul.pkg-main-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+    #packages .package-card ul.pkg-main-list li {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #3a1a18;
+      border: 0;
+    }
+    #packages .package-card ul.pkg-main-list li::before {
+      content: '✳';
+      color: #6b0b0d;
+      font-size: 12px;
+      line-height: 1.65;
+      flex-shrink: 0;
+    }
+    .pkg-details-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.28s cubic-bezier(0.16, 1, 0.3, 1), margin 0.24s ease, opacity 0.22s ease;
+      margin: 0;
+    }
+    .pkg-details-drawer.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-top: 14px;
+      margin-bottom: 24px;
+    }
+    .pkg-details-inner {
+      overflow: hidden;
+    }
+    .pkg-details-box {
+      padding: 20px 18px;
+      border-radius: 14px;
+      background: rgba(168, 128, 66, 0.11);
+      border: 1px solid rgba(107, 11, 13, 0.14);
+    }
+    #packages .package-card.package-featured .pkg-details-box {
+      background: rgba(88, 96, 28, 0.1);
+      border-color: rgba(67, 7, 9, 0.16);
+    }
+    .pkg-details-box-title {
+      margin: 0 0 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(107, 11, 13, 0.12);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: #7a1c1e;
+      text-transform: uppercase;
+    }
+    #packages .package-card ul.pkg-extra-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      border: 0;
+    }
+    #packages .package-card ul.pkg-extra-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 0;
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #3a1a18;
+      border: 0;
+    }
+    #packages .package-card ul.pkg-extra-list li::before {
+      content: '✳';
+      color: #6b0b0d;
+      font-size: 12px;
+      line-height: 1.6;
+      flex-shrink: 0;
+    }
+    .pkg-details-note {
+      margin: 14px 0 0;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #6e2c2e;
+    }
+    .pkg-card-actions {
+      margin-top: auto;
+      padding-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .pkg-card-actions:has(.pkg-details-drawer.is-open) {
+      flex: 1;
+      margin-top: 0;
+    }
+    #packages .package-card .pkg-card-actions:has(.pkg-details-drawer.is-open) .pkg-cta-pill {
+      margin-top: auto;
+    }
+    .pkg-details-toggle {
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(67, 7, 9, 0.24);
+      background: linear-gradient(90deg, #fff8ca 0%, #dce495 100%);
+      color: #430709;
+      font: 700 13.5px 'Space Grotesk', sans-serif;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    #packages .package-card.package-featured .pkg-details-toggle {
+      background: linear-gradient(90deg, #fff8ca 0%, #dbe392 100%);
+      border-color: rgba(67, 7, 9, 0.45);
+    }
+    .pkg-details-toggle:hover {
+      border-color: #6b0b0d;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(67, 7, 9, 0.12);
+    }
+    .pkg-details-toggle[aria-expanded="true"],
+    #packages .package-card.package-featured .pkg-details-toggle[aria-expanded="true"] {
+      background: linear-gradient(90deg, #5c0a0d 0%, #8c282b 100%);
+      border-color: rgba(92, 10, 13, 0.9);
+      color: #fff8ca;
+      box-shadow: 0 6px 16px rgba(67, 7, 9, 0.22);
+    }
+    .pkg-toggle-plus {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      transition: color 0.18s ease;
+    }
+    .pkg-details-toggle[aria-expanded="true"] .pkg-toggle-plus {
+      color: #d5de85;
+      font-size: 17px;
+    }
+    .pkg-toggle-chevron {
+      width: 14px;
+      height: 14px;
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      flex-shrink: 0;
+    }
+    .pkg-details-toggle[aria-expanded="true"] .pkg-toggle-chevron {
+      transform: rotate(180deg);
+      color: #fff8ca;
+    }
+    #packages .package-card .pkg-cta-pill {
+      margin-top: 14px;
+      width: 100%;
+      min-height: 52px;
+      padding: 13px 22px;
+      border-radius: 999px;
+      border: 0;
+      background: #6b0b0d;
+      color: #fff8ca;
+      font: 700 14px 'Space Grotesk', sans-serif;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: none;
+      transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    #packages .package-card .pkg-cta-pill:hover {
+      background: #430709;
+      color: #fff8ca;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(67, 7, 9, 0.28);
+    }
+    @media (max-width: 1020px) {
+      #packages .package-grid {
+        grid-template-columns: 1fr;
+        max-width: 520px;
+        margin-inline: auto;
+      }
+      #packages .package-card {
+        min-height: 0;
+      }
+    }
+    @media (max-width: 900px) {
+      .order-unified {
+        padding: 24px 20px;
+      }
+      .order-unified-grid {
+        grid-template-columns: 1fr;
+        gap: 22px;
+      }
+    }
+    @media (max-width: 600px) {
+      .order-field-row,
+      .order-pay-cards {
+        grid-template-columns: 1fr;
+      }
+      .order-unified {
+        padding: 20px 16px;
+        border-radius: 14px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -990,25 +1743,75 @@
     <section class="package-section" id="packages">
       <div class="section section-heading reveal">
         <div>
-          <p class="eyebrow">FIND YOUR FIT / 03</p>
-          <h2>Small start.<br><em>Big energy.</em></h2>
+          <h2>Your vision.<br><span class="pkg-heading-lime">Our creative direction.</span></h2>
         </div>
         <p>Pilih paket yang sesuai kebutuhan. Detail pesanan akan ditampilkan sebelum kamu mengirim permintaan.</p>
       </div>
       <div class="section package-grid">
-        <% (packages || []).forEach(function(pkg) { %>
+        <% (packages || []).forEach(function(pkg, idx) {
+             var extraDetails = (pkg.detail_features && pkg.detail_features.length)
+               ? pkg.detail_features
+               : [
+                   'Konsultasi brief awal & penyesuaian gaya visual brand',
+                   'File final siap pakai untuk kebutuhan digital & cetak',
+                   '2× revisi minor untuk memastikan hasil sesuai target',
+                   'Pendampingan komunikasi langsung melalui Live Chat pesanan'
+                 ];
+        %>
           <article class="package-card<%= pkg.is_featured ? ' package-featured' : '' %> reveal">
             <% if (pkg.is_featured) { %><div class="popular-tag">MOST POPULAR ✳</div><% } %>
-            <div class="package-top"><span><%= pkg.code %></span><span class="package-symbol"><%= pkg.symbol %></span></div>
+            <div class="package-top">
+              <span><%= pkg.code %></span>
+              <span class="package-symbol" aria-hidden="true"><%= pkg.symbol %></span>
+            </div>
             <h3><%= pkg.name %></h3>
             <p><%= pkg.description %></p>
             <div class="price"><%= formatRupiah(pkg.price) %><span><%= pkg.unit %></span></div>
-            <ul>
-              <% (pkg.features || []).forEach(function(feat) { %>
-                <li><%= feat %></li>
-              <% }) %>
-            </ul>
-            <button class="button <%= pkg.is_featured ? 'button-lime' : 'button-dark' %> add-package" data-package="<%= pkg.name %>" data-price="<%= pkg.price %>">Pilih Paket <span>↗</span></button>
+
+            <div class="pkg-features-wrap">
+              <p class="pkg-features-label">LAYANAN UTAMA YANG DIDAPAT</p>
+              <ul class="pkg-main-list">
+                <% (pkg.features || []).forEach(function(feat) { %>
+                  <li><%= feat %></li>
+                <% }) %>
+              </ul>
+            </div>
+
+            <div class="pkg-card-actions">
+              <button
+                type="button"
+                class="pkg-details-toggle"
+                data-toggle-pkg-details="pkgDetails<%= idx %>"
+                aria-expanded="false"
+                aria-controls="pkgDetails<%= idx %>">
+                <span class="pkg-toggle-label">Lihat Rincian Fitur</span>
+                <span class="pkg-toggle-plus" aria-hidden="true">+</span>
+                <svg class="pkg-toggle-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M3.5 6L8 10.5L12.5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+
+              <div class="pkg-details-drawer" id="pkgDetails<%= idx %>">
+                <div class="pkg-details-inner">
+                  <div class="pkg-details-box">
+                    <p class="pkg-details-box-title"><%= pkg.detail_title || 'DETAIL PAKET & REVISI' %></p>
+                    <ul class="pkg-extra-list">
+                      <% extraDetails.forEach(function(detail) { %>
+                        <li><%= detail %></li>
+                      <% }) %>
+                    </ul>
+                    <% if (pkg.detail_note) { %>
+                      <p class="pkg-details-note"><%= pkg.detail_note %></p>
+                    <% } %>
+                  </div>
+                </div>
+              </div>
+
+              <button class="pkg-cta-pill add-package" type="button" data-package="<%= pkg.name %>" data-price="<%= pkg.price %>">
+                <span>Pilih Paket</span>
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
           </article>
         <% }) %>
       </div>
@@ -1181,34 +1984,91 @@
     </div>
   </div>
 
+
   <div class="modal-backdrop" id="checkoutModal" aria-hidden="true">
-    <div class="modal checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <div class="modal order-unified" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
       <button class="modal-close" data-close="checkoutModal" aria-label="Tutup">×</button>
-      <div class="checkout-head">
-        <p class="eyebrow">LET'S START A PROJECT</p>
-        <h2 id="checkoutTitle">Pesan <em>layanan.</em></h2>
-        <p>Isi detail berikut untuk mengirim permintaan pesanan dan melanjutkan pembayaran melalui Midtrans atau transfer manual.</p>
+      <div class="order-unified-head">
+        <div>
+          <h3 id="checkoutTitle">Lengkapi detail pesanan</h3>
+          <p>Isi data pemesan dan pilih metode pembayaran sekali saja, lalu langsung lanjut ke QR pembayaran.</p>
+        </div>
+        <span class="order-unified-meta" id="cartMetaLine">0 paket dipilih · Rp0</span>
       </div>
-      <form id="checkoutForm">
-        <div class="checkout-layout">
-          <div class="form-fields">
-            <label>Nama lengkap<input name="name" required minlength="2" autocomplete="name" placeholder="Nama kamu"></label>
-            <label>Email aktif<input name="email" type="email" required autocomplete="email" placeholder="nama@email.com"></label>
-            <label>Nomor WhatsApp<input name="phone" type="tel" required autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
-            <label>Catatan proyek<textarea name="notes" rows="3" placeholder="Ceritakan kebutuhan brand kamu (opsional)"></textarea></label>
-            <fieldset>
-              <legend>Pilih metode pembayaran</legend>
-              <label class="payment-option"><input type="radio" name="payment" value="Midtrans (QRIS / VA / E-Wallet)" required checked><span><b>Midtrans Online Payment</b><small>QRIS, GoPay, Virtual Account &amp; Kartu</small></span><span class="payment-tag">MIDTRANS</span></label>
-              <label class="payment-option"><input type="radio" name="payment" value="Transfer bank manual"><span><b>Transfer bank manual</b><small>Konfirmasi pembayaran bersama tim Socialyze</small></span><span class="payment-tag">MANUAL</span></label>
-            </fieldset>
+
+      <form id="checkoutForm" novalidate>
+        <div class="order-unified-grid">
+          <div class="order-form-col">
+            <label class="order-field">
+              <span>Nama lengkap</span>
+              <input name="name" required minlength="2" autocomplete="name" placeholder="Nama kamu atau nama brand">
+            </label>
+
+            <div class="order-field-row">
+              <label class="order-field">
+                <span>Email aktif</span>
+                <input name="email" type="email" required autocomplete="email" placeholder="nama@email.com">
+              </label>
+              <label class="order-field">
+                <span>Nomor WhatsApp</span>
+                <input name="phone" type="tel" required autocomplete="tel" placeholder="08xxxxxxxxxx">
+              </label>
+            </div>
+
+            <label class="order-field">
+              <span>Catatan proyek <span class="order-field-opt">(opsional)</span></span>
+              <textarea name="notes" rows="2" placeholder="Ceritakan singkat kebutuhan brand atau target campaign kamu"></textarea>
+            </label>
+
+            <div class="order-pay-section">
+              <span class="order-pay-label">Metode pembayaran</span>
+              <div class="order-pay-cards" role="radiogroup" aria-label="Pilih metode pembayaran">
+                <label class="order-pay-card is-selected">
+                  <input type="radio" name="payment" value="Midtrans (QRIS / VA / E-Wallet)" required checked>
+                  <span class="order-pay-card-copy">
+                    <strong>QRIS &amp; Midtrans</strong>
+                    <small>Scan QRIS, GoPay, VA &amp; Kartu otomatis</small>
+                  </span>
+                </label>
+                <label class="order-pay-card">
+                  <input type="radio" name="payment" value="Transfer bank manual">
+                  <span class="order-pay-card-copy">
+                    <strong>Transfer Bank Manual</strong>
+                    <small>Transfer BCA &amp; konfirmasi tim Socialyze</small>
+                  </span>
+                </label>
+              </div>
+            </div>
           </div>
-          <aside class="order-summary">
-            <p class="eyebrow">ORDER SUMMARY</p>
-            <div id="summaryItems" class="summary-items"><p>Belum ada paket.</p></div>
-            <div class="summary-total"><span>Total estimasi</span><strong id="summaryTotal">Rp0</strong></div>
-            <p class="summary-disclaimer">Harga adalah estimasi. Tim Socialyze perlu mengonfirmasi kebutuhan dan ketersediaan sebelum proyek dimulai.</p>
-            <button class="button button-lime full-width" type="submit">Buat permintaan ↗</button>
-            <button class="button button-cancel full-width" id="cancelCheckout" type="button">Batal checkout</button>
+
+          <aside class="order-summary-col" aria-label="Ringkasan pesanan">
+            <div class="order-summary-head">
+              <h4>Ringkasan layanan</h4>
+              <button class="order-clear-btn" id="clearCartModal" type="button" hidden>Hapus semua</button>
+            </div>
+
+            <div id="summaryItems" class="order-summary-list" aria-live="polite">
+              <div class="order-empty-state">
+                <p>Belum ada paket dipilih. Pilih paket cepat di bawah:</p>
+                <div class="order-quick-picks">
+                  <% (packages || []).forEach(function(pkg) { %>
+                    <button type="button" class="order-quick-btn" data-quick-add="<%= pkg.name %>" data-quick-price="<%= pkg.price %>">+ <%= pkg.name %></button>
+                  <% }) %>
+                </div>
+              </div>
+            </div>
+
+            <div class="order-summary-divider"></div>
+
+            <div class="order-total-row">
+              <span>Total pembayaran</span>
+              <strong id="summaryTotal">Rp0</strong>
+            </div>
+
+            <p class="order-inline-error" id="checkoutInlineError" role="alert" hidden></p>
+
+            <button class="order-submit-btn" id="checkoutSubmitBtn" type="submit">Bayar dengan QR Midtrans ↗</button>
+            <button class="order-cancel-btn" id="cancelCheckout" type="button">Batal</button>
           </aside>
         </div>
       </form>

@@ -91,7 +91,7 @@ test('AppStore manages orders, Midtrans payment updates, consultations, and stat
     email: 'nadia@example.com',
     phone: '081299998888',
     payment: 'Midtrans (QRIS / VA / E-Wallet)',
-    items: [{ name: 'Campaign Kit', price: 2500000 }],
+    items: [{ name: 'Paket Gold Digital Strategy', price: 2500000 }],
   });
   assert.equal(created.ok, true);
   if (!created.ok) return;
@@ -229,7 +229,7 @@ test('AppStore manages completion metadata, access control, and order chat messa
     email: 'dina@brand.id',
     phone: '081233334444',
     payment: 'Midtrans (QRIS / VA / E-Wallet)',
-    items: [{ name: 'Brand Starter', price: 750000 }],
+    items: [{ name: 'Paket Starter Branding', price: 700000 }],
   });
   assert.equal(created.ok, true);
   if (!created.ok) return;
