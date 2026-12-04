@@ -10,6 +10,7 @@ import {
   escapeJs,
   getFullName,
   formatRupiah,
+  verifyTimingSafeToken,
 } from './store';
 
 test('validateOrderPayload calculates total server-side from catalog and accepts Midtrans method', () => {
@@ -130,11 +131,46 @@ test('AppStore manages orders, Midtrans payment updates, consultations, and stat
   assert.equal(s.listConsultations().length, 0);
 });
 
-test('AppStore handles registration, duplicate email check, login, and profile updates', () => {
-  const s = new AppStore(true, false);
-  const admin = s.authenticate('admin', 'admin123');
+test('AppStore handles first-run admin claim, env override, registration, duplicate email check, and session rotation', () => {
+  const s = new AppStore(false, false);
+  assert.equal(s.hasConfiguredAdmin({}), false);
+
+  // One-time admin claim succeeds once, then permanently locks
+  const badClaim = s.claimInitialAdmin({ username: 'admin', password: '123', password_confirm: '123' }, {});
+  assert.equal(badClaim.ok, false);
+
+  const claimed = s.claimInitialAdmin(
+    { username: 'admin', password: 'StrongAdminPass99!', password_confirm: 'StrongAdminPass99!' },
+    {}
+  );
+  assert.equal(claimed.ok, true);
+  assert.equal(s.hasConfiguredAdmin({}), true);
+
+  const secondClaim = s.claimInitialAdmin(
+    { username: 'attacker', password: 'OtherPassword99!', password_confirm: 'OtherPassword99!' },
+    {}
+  );
+  assert.equal(secondClaim.ok, false);
+
+  const admin = s.authenticate('admin', 'StrongAdminPass99!', {});
   assert.ok(admin);
   assert.equal(admin?.is_staff, true);
+
+  // ADMIN_PASSWORD environment secret overrides claimed password
+  const envOverride = { ADMIN_USERNAME: 'admin', ADMIN_PASSWORD: 'EnvSecretPassword2026!' };
+  assert.equal(s.authenticate('admin', 'StrongAdminPass99!', envOverride), null);
+  assert.ok(s.authenticate('admin', 'EnvSecretPassword2026!', envOverride));
+
+  // Session rotation generates new session ID and CSRF token while preserving orderRefs
+  const initialSession = s.createSession();
+  s.rememberOrderInSession(initialSession, 'SOC-1111AAAA');
+  const rotated = s.rotateSession(initialSession.id, admin!.id);
+  assert.notEqual(rotated.id, initialSession.id);
+  assert.notEqual(rotated.csrfToken, initialSession.csrfToken);
+  assert.equal(s.getSession(initialSession.id), null);
+  assert.deepEqual(rotated.orderRefs, ['SOC-1111AAAA']);
+  assert.equal(verifyTimingSafeToken(rotated.csrfToken, rotated.csrfToken), true);
+  assert.equal(verifyTimingSafeToken(rotated.csrfToken, 'wrong-token'), false);
 
   const reg = s.validateAndRegister({
     username: 'siti_umkm',
@@ -146,6 +182,7 @@ test('AppStore handles registration, duplicate email check, login, and profile u
   });
   assert.equal(reg.result.valid, true);
   assert.ok(reg.user);
+  assert.equal(reg.user?.is_staff, false);
 
   const dupEmail = s.validateAndRegister({
     username: 'siti_lain',
@@ -186,7 +223,7 @@ test('isSafeHttpUrl allows http/https and rejects javascript/data schemes', () =
 });
 
 test('AppStore manages completion metadata, access control, and order chat messages', () => {
-  const s = new AppStore(true, false);
+  const s = new AppStore(false, false);
   const created = s.createOrder({
     name: 'Dina',
     email: 'dina@brand.id',
@@ -197,8 +234,22 @@ test('AppStore manages completion metadata, access control, and order chat messa
   assert.equal(created.ok, true);
   if (!created.ok) return;
 
-  const adminUser = s.authenticate('admin', 'admin123');
-  const regularUser = s.authenticate('user', 'user1234');
+  const claimedAdmin = s.claimInitialAdmin(
+    { username: 'admin', password: 'AdminSecure99!', password_confirm: 'AdminSecure99!' },
+    {}
+  );
+  assert.equal(claimedAdmin.ok, true);
+  const adminUser = claimedAdmin.ok ? claimedAdmin.user : null;
+
+  const regUser = s.validateAndRegister({
+    username: 'klien_biasa',
+    first_name: 'Klien',
+    last_name: 'Satu',
+    email: 'klien@brand.id',
+    password1: 'KlienPass99!',
+    password2: 'KlienPass99!',
+  });
+  const regularUser = regUser.user ?? null;
   assert.ok(adminUser);
   assert.ok(regularUser);
 

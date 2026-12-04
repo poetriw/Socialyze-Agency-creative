@@ -8,7 +8,7 @@ import {
   formatDateTimeDMY,
   type OrderRecord,
   type OrderMessageRecord,
-} from './store';
+} from './store.js';
 
 interface ClientMeta {
   ws: WebSocket;

@@ -16,17 +16,31 @@
   </header>
   <main class="admin-wrap">
     <section class="admin-login">
-      <p class="eyebrow">PRIVATE AREA / DJANGO AUTH</p>
-      <h1>Admin <em>dashboard.</em></h1>
-      <p>Masuk menggunakan akun staff Django.</p>
-      <% if (error) { %><p class="login-error"><%= error %></p><% } %>
-      <form method="post">
-        <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
-        <label>Username<input name="username" autocomplete="username" required></label>
-        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-        <button class="button button-dark full-width" type="submit">Masuk dashboard ↗</button>
-      </form>
-      <small>Akun dibuat melalui <code>python manage.py createsuperuser</code>.</small>
+      <p class="eyebrow">PRIVATE AREA / ADMIN ACCESS</p>
+      <% if (!adminReady) { %>
+        <h1>Buat akun <em>admin.</em></h1>
+        <p>Atur username dan password admin pertama kamu (minimal 8 karakter) untuk mengamankan dashboard Socialyze.</p>
+        <% if (error) { %><p class="login-error"><%= error %></p><% } %>
+        <form method="post" action="/staff-login/setup/">
+          <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+          <label>Username Admin<input name="username" value="admin" autocomplete="username" minlength="3" required></label>
+          <label>Password Admin<input name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="Minimal 8 karakter"></label>
+          <label>Konfirmasi Password<input name="password_confirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Ulangi password"></label>
+          <button class="button button-dark full-width" type="submit">Simpan &amp; Masuk Dashboard ↗</button>
+        </form>
+        <small>Tips: kamu juga bisa mengatur <code>ADMIN_PASSWORD</code> di pengaturan Secrets sebelum deploy.</small>
+      <% } else { %>
+        <h1>Admin <em>dashboard.</em></h1>
+        <p>Masuk menggunakan akun admin Socialyze.</p>
+        <% if (error) { %><p class="login-error"><%= error %></p><% } %>
+        <form method="post" action="/staff-login/">
+          <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+          <label>Username<input name="username" autocomplete="username" required></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="button button-dark full-width" type="submit">Masuk dashboard ↗</button>
+        </form>
+        <small>Akses khusus pengelola website Socialyze Creative Agency.</small>
+      <% } %>
     </section>
   </main>
 </body>

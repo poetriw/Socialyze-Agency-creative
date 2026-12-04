@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import mysql from 'mysql2/promise';
 import type {
@@ -9,7 +10,7 @@ import type {
   ServiceRecord,
   PackageRecord,
   ArticleRecord,
-} from './store';
+} from './store.js';
 
 export interface PersistedSnapshot {
   orders: OrderRecord[];
@@ -28,7 +29,10 @@ export interface PersistedSnapshot {
   nextArticleId?: number;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+const DATA_DIR =
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
+    ? path.join(os.tmpdir(), 'socialyze-data')
+    : path.resolve(process.cwd(), '.data');
 const DATA_FILE = path.join(DATA_DIR, 'socialyze-db.json');
 
 export class MySqlSyncLayer {

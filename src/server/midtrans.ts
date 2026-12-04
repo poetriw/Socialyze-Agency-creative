@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { OrderRecord, OrderStatus } from './store';
+import type { OrderRecord, OrderStatus } from './store.js';
 
 export type PaymentStatus =
   | 'Menunggu Pembayaran'

@@ -10,10 +10,11 @@ import {
   formatRupiah,
   escapeJs,
   getFullName,
+  verifyTimingSafeToken,
   type SessionRecord,
   type UserRecord,
   type OrderRecord,
-} from './store';
+} from './store.js';
 import {
   getMidtransConfig,
   getMidtransEndpoints,
@@ -26,13 +27,13 @@ import {
   verifyMidtransSignature,
   mapMidtransTransactionStatus,
   type MidtransCoreChannel,
-} from './midtrans';
+} from './midtrans.js';
 import {
   broadcastOrderUpdate,
   broadcastOrderMessage,
   serializeOrderForClient,
   serializeMessageForClient,
-} from './realtime';
+} from './realtime.js';
 
 declare global {
   namespace Express {
@@ -76,24 +77,63 @@ function buildCookieOptions(req: Request, httpOnly: boolean): CookieOptions {
   };
 }
 
+function establishSession(req: Request, res: Response, userId: number | null): void {
+  const rotated = store.rotateSession(req.appSession?.id, userId);
+  req.appSession = rotated;
+  req.currentUser = store.getUserById(rotated.userId);
+  res.cookie('socialyze_sid', rotated.id, buildCookieOptions(req, true));
+  res.cookie('csrftoken', rotated.csrfToken, buildCookieOptions(req, false));
+}
+
+function createRateLimiter(maxRequests: number, windowMs: number) {
+  const hits = new Map<string, number[]>();
+  return (req: Request, res: Response, next: NextFunction) => {
+    const ip = String(req.ip || req.socket.remoteAddress || 'unknown');
+    const now = Date.now();
+    const recent = (hits.get(ip) ?? []).filter((ts) => now - ts < windowMs);
+    if (recent.length >= maxRequests) {
+      if (req.path.startsWith('/api/')) {
+        return res.status(429).json({ error: 'Terlalu banyak permintaan. Coba lagi beberapa menit lagi.' });
+      }
+      return res.status(429).send('Terlalu banyak percobaan. Silakan coba lagi beberapa menit lagi.');
+    }
+    recent.push(now);
+    hits.set(ip, recent);
+    if (hits.size > 5000) {
+      for (const [k, list] of hits.entries()) {
+        if (!list.some((ts) => now - ts < windowMs)) hits.delete(k);
+      }
+    }
+    return next();
+  };
+}
+
+const authRateLimiter = createRateLimiter(15, 15 * 60 * 1000);
+const publicSubmitLimiter = createRateLimiter(30, 15 * 60 * 1000);
+
 function verifySameOriginOrCsrf(req: Request, res: Response, next: NextFunction) {
   const origin = req.headers.origin;
   const host = (req.headers['x-forwarded-host'] as string) || req.headers.host;
-  if (origin && host) {
-    try {
-      const originHost = new URL(origin).host;
-      if (originHost !== host) {
-        return res.status(403).json({ error: 'Permintaan lintas origin tidak diizinkan.' });
-      }
-    } catch {
+  if (origin) {
+    if (origin === 'null') {
       return res.status(403).json({ error: 'Origin tidak valid.' });
+    }
+    if (host) {
+      try {
+        const originHost = new URL(origin).host;
+        if (originHost !== host) {
+          return res.status(403).json({ error: 'Permintaan lintas origin tidak diizinkan.' });
+        }
+      } catch {
+        return res.status(403).json({ error: 'Origin tidak valid.' });
+      }
     }
   }
   const tokenFromHeader = req.headers['x-csrftoken'];
   const tokenFromBody =
     typeof req.body?.csrfmiddlewaretoken === 'string' ? req.body.csrfmiddlewaretoken : '';
   const candidate = (typeof tokenFromHeader === 'string' ? tokenFromHeader : '') || tokenFromBody;
-  if (candidate && candidate !== req.appSession.csrfToken && candidate !== req.cookies?.csrftoken) {
+  if (!candidate || !verifyTimingSafeToken(req.appSession.csrfToken, candidate)) {
     return res.status(403).json({ error: 'Token keamanan tidak valid. Muat ulang halaman.' });
   }
   return next();
@@ -149,6 +189,23 @@ export function registerRoutes(app: Express): void {
     res.locals.midtransClientKey = isMidtransConfigured(midtransCfg) ? midtransCfg.clientKey : '';
     res.locals.midtransSnapScriptUrl = midtransEndpoints.snapScriptUrl;
     next();
+  });
+
+  // Health check & common static/entry aliases for deployments
+  app.get(['/health', '/healthz'], (_req, res) => {
+    return res.status(200).json({ ok: true });
+  });
+
+  app.get('/favicon.ico', (_req, res) => {
+    return res.redirect(302, '/static/website/images/logo.png');
+  });
+
+  app.get(['/index.html', '/home', '/home/'], (_req, res) => {
+    return res.redirect(302, '/');
+  });
+
+  app.get(['/admin', '/admin/'], (_req, res) => {
+    return res.redirect(302, '/dashboard/');
   });
 
   // Home page
@@ -230,13 +287,13 @@ export function registerRoutes(app: Express): void {
     });
   });
 
-  app.post(['/register', '/register/'], verifySameOriginOrCsrf, (req, res) => {
+  app.post(['/register', '/register/'], authRateLimiter, verifySameOriginOrCsrf, (req, res) => {
     if (req.currentUser) {
       return res.redirect('/my-dashboard/');
     }
     const { result, user } = store.validateAndRegister(req.body ?? {});
     if (result.valid && user) {
-      req.appSession.userId = user.id;
+      establishSession(req, res, user.id);
       store.addFlash(req.appSession, 'Akun berhasil dibuat. Selamat datang di Socialyze!');
       return res.redirect('/my-dashboard/');
     }
@@ -261,7 +318,7 @@ export function registerRoutes(app: Express): void {
     });
   });
 
-  app.post(['/login', '/login/'], verifySameOriginOrCsrf, (req, res) => {
+  app.post(['/login', '/login/'], authRateLimiter, verifySameOriginOrCsrf, (req, res) => {
     if (req.currentUser) {
       return res.redirect(req.currentUser.is_staff ? '/dashboard/' : '/my-dashboard/');
     }
@@ -269,7 +326,7 @@ export function registerRoutes(app: Express): void {
     const password = String(req.body?.password ?? '');
     const user = store.authenticate(username, password);
     if (user) {
-      req.appSession.userId = user.id;
+      establishSession(req, res, user.id);
       return res.redirect(user.is_staff ? '/dashboard/' : '/my-dashboard/');
     }
     return res.status(401).render('website/login', {
@@ -281,7 +338,7 @@ export function registerRoutes(app: Express): void {
 
   // Logout
   app.post(['/logout', '/logout/'], verifySameOriginOrCsrf, (req, res) => {
-    req.appSession.userId = null;
+    establishSession(req, res, null);
     return res.redirect('/');
   });
 
@@ -289,27 +346,53 @@ export function registerRoutes(app: Express): void {
     return res.redirect('/');
   });
 
-  // Staff login
+  // Staff login & first-run one-time admin claim
   app.get(['/staff-login', '/staff-login/'], (req, res) => {
     if (req.currentUser && req.currentUser.is_staff) {
       return res.redirect('/dashboard/');
     }
-    return res.render('registration/staff_login', { error: '' });
+    return res.render('registration/staff_login', {
+      error: '',
+      adminReady: store.hasConfiguredAdmin(),
+    });
   });
 
-  app.post(['/staff-login', '/staff-login/'], verifySameOriginOrCsrf, (req, res) => {
+  app.post(['/staff-login/setup', '/staff-login/setup/'], authRateLimiter, verifySameOriginOrCsrf, (req, res) => {
+    if (store.hasConfiguredAdmin()) {
+      return res.status(403).render('registration/staff_login', {
+        error: 'Akun admin sudah aktif. Silakan masuk dengan kredensial admin kamu.',
+        adminReady: true,
+      });
+    }
+    const claimed = store.claimInitialAdmin(req.body ?? {});
+    if (!claimed.ok) {
+      return res.status(400).render('registration/staff_login', {
+        error: claimed.error,
+        adminReady: false,
+      });
+    }
+    establishSession(req, res, claimed.user.id);
+    store.addFlash(req.appSession, 'Akun admin berhasil dibuat dan diamankan.');
+    return res.redirect('/dashboard/');
+  });
+
+  app.post(['/staff-login', '/staff-login/'], authRateLimiter, verifySameOriginOrCsrf, (req, res) => {
     if (req.currentUser && req.currentUser.is_staff) {
       return res.redirect('/dashboard/');
+    }
+    if (!store.hasConfiguredAdmin()) {
+      return res.redirect('/staff-login/');
     }
     const username = String(req.body?.username ?? '').trim();
     const password = String(req.body?.password ?? '');
     const user = store.authenticate(username, password);
     if (user && user.is_staff) {
-      req.appSession.userId = user.id;
+      establishSession(req, res, user.id);
       return res.redirect('/dashboard/');
     }
     return res.status(401).render('registration/staff_login', {
       error: 'Username atau password salah, atau akun bukan admin.',
+      adminReady: true,
     });
   });
 
@@ -588,7 +671,7 @@ export function registerRoutes(app: Express): void {
   });
 
   // JSON APIs — Orders & Midtrans Snap
-  app.post(['/api/orders', '/api/orders/'], async (req, res) => {
+  app.post(['/api/orders', '/api/orders/'], publicSubmitLimiter, verifySameOriginOrCsrf, async (req, res) => {
     if (!req.body || typeof req.body !== 'object') {
       return res.status(400).send('JSON tidak valid.');
     }
@@ -956,7 +1039,7 @@ export function registerRoutes(app: Express): void {
     return res.json({ ok: true });
   });
 
-  app.post(['/api/consultations', '/api/consultations/'], (req, res) => {
+  app.post(['/api/consultations', '/api/consultations/'], publicSubmitLimiter, verifySameOriginOrCsrf, (req, res) => {
     if (!req.body || typeof req.body !== 'object') {
       return res.status(400).send('JSON tidak valid.');
     }
@@ -985,5 +1068,17 @@ export function registerRoutes(app: Express): void {
         status: c.status,
       })),
     });
+  });
+
+  app.use((req, res) => {
+    if (req.path.startsWith('/api/')) {
+      return res.status(404).json({ error: 'Endpoint tidak ditemukan.' });
+    }
+    return res
+      .status(404)
+      .type('html')
+      .send(
+        '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Halaman Tidak Ditemukan — SOCIALYZE</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#430709;color:#fff8ca;font-family:system-ui,sans-serif;padding:24px;text-align:center}.card{max-width:440px;background:#fff8ca;color:#430709;padding:32px;border-radius:16px}a{display:inline-block;margin-top:16px;padding:12px 20px;background:#6b0b0d;color:#fff8ca;text-decoration:none;border-radius:10px;font-weight:700}</style></head><body><div class="card"><h1>Halaman tidak ditemukan</h1><p>Alamat yang kamu buka tidak tersedia di website Socialyze.</p><a href="/">Kembali ke Beranda</a></div></body></html>'
+      );
   });
 }

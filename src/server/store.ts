@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import type { PaymentStatus } from './midtrans';
-import { mysqlSync } from './mysql-sync';
+import type { PaymentStatus } from './midtrans.js';
+import { mysqlSync } from './mysql-sync.js';
 
 export const ALLOWED_PACKAGES: Record<string, number> = {
   'Brand Starter': 750000,
@@ -196,6 +196,14 @@ export function canAccessOrder(
 
 export function generateReference(prefix: 'SOC' | 'CON'): string {
   return `${prefix}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+}
+
+export function verifyTimingSafeToken(expected: string, candidate: string): boolean {
+  if (!expected || !candidate) return false;
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(candidate, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 export function formatRupiah(amount: number): string {
@@ -551,31 +559,25 @@ export class AppStore {
   }
 
   private seedInitialUsers(): void {
-    const now = new Date();
-    this.users.push({
-      id: this.nextUserId++,
-      username: 'admin',
-      first_name: 'Admin',
-      last_name: 'Socialyze',
-      email: 'admin@socialyze.id',
-      passwordHash: bcrypt.hashSync('admin123', 8),
-      is_staff: true,
-      phone: '081234567890',
-      created_at: now,
-      updated_at: now,
-    });
-    this.users.push({
-      id: this.nextUserId++,
-      username: 'user',
-      first_name: 'Klien',
-      last_name: 'Socialyze',
-      email: 'klien@socialyze.id',
-      passwordHash: bcrypt.hashSync('user1234', 8),
-      is_staff: false,
-      phone: '081298765432',
-      created_at: now,
-      updated_at: now,
-    });
+    // Only seed an admin account automatically when ADMIN_PASSWORD is provided via environment secrets.
+    // Otherwise, the first visitor to /staff-login/ sets up their own admin password via a one-time claim flow.
+    const envPass = (process.env.ADMIN_PASSWORD ?? '').trim();
+    const envUser = (process.env.ADMIN_USERNAME ?? 'admin').trim() || 'admin';
+    if (envPass && envPass.length >= 8) {
+      const now = new Date();
+      this.users.push({
+        id: this.nextUserId++,
+        username: envUser,
+        first_name: 'Admin',
+        last_name: 'Socialyze',
+        email: 'admin@socialyze.id',
+        passwordHash: bcrypt.hashSync(envPass, 10),
+        is_staff: true,
+        phone: '081234567890',
+        created_at: now,
+        updated_at: now,
+      });
+    }
   }
 
   private seedInitialCatalog(): void {
@@ -736,6 +738,22 @@ export class AppStore {
     return { session: this.createSession(), isNew: true };
   }
 
+  rotateSession(oldSessionId: string | undefined, userId: number | null): SessionRecord {
+    const prev = oldSessionId ? this.sessions.get(oldSessionId) : undefined;
+    if (oldSessionId) {
+      this.sessions.delete(oldSessionId);
+    }
+    const fresh: SessionRecord = {
+      id: crypto.randomBytes(24).toString('hex'),
+      userId,
+      messages: prev ? [...prev.messages] : [],
+      csrfToken: crypto.randomBytes(24).toString('hex'),
+      orderRefs: prev ? [...prev.orderRefs] : [],
+    };
+    this.sessions.set(fresh.id, fresh);
+    return fresh;
+  }
+
   rememberOrderInSession(session: SessionRecord, reference: string): void {
     const upper = reference.trim().toUpperCase();
     if (!session.orderRefs.includes(upper)) {
@@ -764,8 +782,92 @@ export class AppStore {
     return this.users.find((u) => u.username === clean) ?? null;
   }
 
-  authenticate(username: string, password: string): UserRecord | null {
-    const user = this.findUserByUsername(username);
+  hasConfiguredAdmin(env: NodeJS.ProcessEnv = process.env): boolean {
+    const envPass = (env.ADMIN_PASSWORD ?? '').trim();
+    if (envPass.length >= 8) return true;
+    return this.users.some((u) => u.is_staff);
+  }
+
+  claimInitialAdmin(
+    input: Record<string, unknown>,
+    env: NodeJS.ProcessEnv = process.env
+  ): { ok: true; user: UserRecord } | { ok: false; error: string } {
+    if (this.hasConfiguredAdmin(env)) {
+      return { ok: false, error: 'Akun admin sudah terdaftar. Silakan login.' };
+    }
+    const username = String(input.username ?? '').trim() || 'admin';
+    const password = String(input.password ?? '');
+    const passwordConfirm = String(input.password_confirm ?? '');
+    if (!/^[\w.@+-]{3,60}$/.test(username)) {
+      return { ok: false, error: 'Username admin minimal 3 karakter (huruf, angka, atau _ . -).' };
+    }
+    if (password.length < 8) {
+      return { ok: false, error: 'Password admin minimal 8 karakter.' };
+    }
+    if (/^\d+$/.test(password)) {
+      return { ok: false, error: 'Password admin tidak boleh seluruhnya angka.' };
+    }
+    if (password !== passwordConfirm) {
+      return { ok: false, error: 'Konfirmasi password tidak cocok.' };
+    }
+    if (this.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+      return { ok: false, error: 'Username sudah digunakan.' };
+    }
+
+    const now = new Date();
+    const admin: UserRecord = {
+      id: this.nextUserId++,
+      username,
+      first_name: 'Admin',
+      last_name: 'Socialyze',
+      email: 'admin@socialyze.id',
+      passwordHash: bcrypt.hashSync(password, 10),
+      is_staff: true,
+      phone: '',
+      created_at: now,
+      updated_at: now,
+    };
+    this.users.push(admin);
+    this.persistLocal();
+    if (this.persistenceEnabled) {
+      void mysqlSync.syncUserUpsert(admin);
+    }
+    return { ok: true, user: admin };
+  }
+
+  authenticate(
+    username: string,
+    password: string,
+    env: NodeJS.ProcessEnv = process.env
+  ): UserRecord | null {
+    const cleanUser = username.trim();
+    const envPass = (env.ADMIN_PASSWORD ?? '').trim();
+    const envAdminUsername = (env.ADMIN_USERNAME ?? 'admin').trim() || 'admin';
+
+    // Configured ADMIN_PASSWORD secret always overrides any stored admin hash.
+    if (envPass.length >= 8 && cleanUser === envAdminUsername) {
+      if (!verifyTimingSafeToken(envPass, password)) return null;
+      let admin = this.users.find((u) => u.username === envAdminUsername && u.is_staff);
+      if (!admin) {
+        const now = new Date();
+        admin = {
+          id: this.nextUserId++,
+          username: envAdminUsername,
+          first_name: 'Admin',
+          last_name: 'Socialyze',
+          email: 'admin@socialyze.id',
+          passwordHash: bcrypt.hashSync(envPass, 10),
+          is_staff: true,
+          phone: '',
+          created_at: now,
+          updated_at: now,
+        };
+        this.users.push(admin);
+      }
+      return admin;
+    }
+
+    const user = this.findUserByUsername(cleanUser);
     if (!user) return null;
     if (!bcrypt.compareSync(password, user.passwordHash)) return null;
     return user;
