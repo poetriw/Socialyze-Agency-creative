@@ -63,7 +63,7 @@
       position: fixed;
       right: 22px;
       bottom: 22px;
-      z-index: 45;
+      z-index: 90;
       display: inline-flex;
       align-items: center;
       gap: 10px;
@@ -74,6 +74,7 @@
       color: #fff8ca;
       font: 600 14px 'Space Grotesk', sans-serif;
       cursor: pointer;
+      touch-action: manipulation;
       box-shadow: 0 14px 32px rgba(67, 7, 9, 0.35);
       transition: transform 0.18s ease, background 0.18s ease;
     }
@@ -87,6 +88,7 @@
     }
 
     #orderHubModal {
+      z-index: 1000;
       align-items: center;
       justify-content: center;
       padding: 20px;
@@ -545,14 +547,18 @@
     .mt-pay-box strong { font-size: 15px; color: #430709; }
     .mt-pay-box p { margin: 0; font-size: 13px; color: #5c433e; line-height: 1.5; }
     .mt-qr-frame {
-      width: 176px;
-      height: 176px;
-      padding: 10px;
-      border-radius: 12px;
+      width: 100%;
+      max-width: 268px;
+      height: auto;
+      padding: 14px 16px;
+      border-radius: 14px;
       border: 1px solid #dfd3a7;
       background: #ffffff;
-      display: grid;
-      place-items: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-sizing: border-box;
     }
     .mt-va-box {
       width: 100%;
@@ -1640,8 +1646,12 @@
       <a href="#articles">Artikel</a>
       <a href="#faq">FAQ</a>
       <a href="#about">Tentang</a>
-      <a href="/login/">Login</a>
-      <a href="/register/">Daftar</a>
+      <% if (currentUser) { %>
+        <a href="<%= currentUser.is_staff ? '/dashboard/' : '/my-dashboard/' %>"><%= currentUser.is_staff ? 'Dashboard Admin' : 'Dashboard Saya' %></a>
+      <% } else { %>
+        <a href="/login/">Login</a>
+        <a href="/register/">Daftar</a>
+      <% } %>
       <a class="nav-cta" href="#packages">Pesan Layanan ↗</a>
     </nav>
   </header>
@@ -1724,18 +1734,30 @@
         <button class="filter-button" data-filter="content">Content</button>
       </div>
       <div class="portfolio-grid" id="portfolioGrid">
-        <button class="portfolio-item portfolio-one reveal" data-category="branding" data-title="Bold Identity" data-description="Eksplorasi identitas visual dengan karakter tegas dan palet warna berani." data-image="/static/website/images/porto-1.jpg">
-          <span class="portfolio-image"><img src="/static/website/images/porto-1.jpg" alt="Contoh karya branding 1" onerror="this.parentElement.classList.add('placeholder');this.remove()"><span class="placeholder-label">STUDIO<br>01</span></span>
-          <span class="portfolio-meta"><span><b>Bold Identity</b><small>BRANDING / 2026</small></span><span class="round-arrow">↗</span></span>
-        </button>
-        <button class="portfolio-item portfolio-two reveal" data-category="social" data-title="Social Presence" data-description="Konsep konten media sosial dengan sistem desain yang konsisten." data-image="/static/website/images/porto-2.jpg">
-          <span class="portfolio-image"><img src="/static/website/images/porto-2.jpg" alt="Contoh karya social media 2" onerror="this.parentElement.classList.add('placeholder');this.remove()"><span class="placeholder-label">SOCIAL<br>02</span></span>
-          <span class="portfolio-meta"><span><b>Social Presence</b><small>SOCIAL MEDIA / 2026</small></span><span class="round-arrow">↗</span></span>
-        </button>
-        <button class="portfolio-item portfolio-three reveal" data-category="content" data-title="Campaign Play" data-description="Konsep visual campaign yang playful dan mudah dikenali." data-image="/static/website/images/porto-3.jpg">
-          <span class="portfolio-image"><img src="/static/website/images/porto-3.jpg" alt="Contoh karya content 3" onerror="this.parentElement.classList.add('placeholder');this.remove()"><span class="placeholder-label">CAMPAIGN<br>03</span></span>
-          <span class="portfolio-meta"><span><b>Campaign Play</b><small>CONTENT / 2026</small></span><span class="round-arrow">↗</span></span>
-        </button>
+        <%
+          var portoSlots = ['portfolio-one', 'portfolio-two', 'portfolio-three'];
+          var catLabels = { branding: 'BRANDING', social: 'SOCIAL MEDIA', content: 'CONTENT' };
+          (portfolio || []).forEach(function(item, idx) {
+            var slotClass = portoSlots[idx % portoSlots.length];
+            var catLabel = catLabels[item.category] || String(item.category || '').toUpperCase();
+        %>
+          <button
+            class="portfolio-item <%= slotClass %> reveal"
+            data-category="<%= item.category %>"
+            data-title="<%= item.title %>"
+            data-description="<%= item.description %>"
+            data-image="<%= item.image_url %>"
+          >
+            <span class="portfolio-image">
+              <img src="<%= item.image_url %>" alt="<%= item.title %>" onerror="this.parentElement.classList.add('placeholder');this.remove()">
+              <span class="placeholder-label"><%= item.placeholder_label %></span>
+            </span>
+            <span class="portfolio-meta">
+              <span><b><%= item.title %></b><small><%= catLabel %> / <%= item.year %></small></span>
+              <span class="round-arrow">↗</span>
+            </span>
+          </button>
+        <% }) %>
       </div>
       <p class="helper-note"></p>
     </section>
@@ -1895,22 +1917,26 @@
         <p>Masih ada yang ingin ditanyakan? Temukan jawaban singkat seputar layanan dan pemesanan Socialyze.</p>
       </div>
       <div class="faq-list reveal">
-        <details class="faq-item"><summary><span>01</span> Apa itu branding?<b aria-hidden="true">＋</b></summary><div class="faq-answer"><p>Branding adalah cara membuat usaha kamu punya identitas yang jelas, biar orang mudah ingat dan percaya..</p></div></details>
-        <details class="faq-item"><summary><span>02</span> Kenapa branding penting untuk UMKM?<b aria-hidden="true">＋</b></summary><div class="faq-answer"><p>Supaya usaha kamu terlihat lebih profesional, beda dari pesaing, dan lebih gampang menarik pelanggan.</p></div></details>
-        <details class="faq-item"><summary><span>03</span> Apa yang kalian bantu?<b aria-hidden="true">＋</b></summary><div class="faq-answer"><p>Kami bantu bikin strategi, desain visual (logo, warna, tampilan), dan konten yang sesuai dengan tujuan usaha kamu..</p></div></details>
-        <details class="faq-item"><summary><span>04</span> Apakah harus punya modal besar?          <b aria-hidden="true">＋</b></summary><div class="faq-answer"><p>Tidak. Layanan kami bisa disesuaikan dengan kebutuhan dan kemampuan UMKM, mulai dari yang kecil sampai berkembang.</p></div></details>
-        <details class="faq-item"><summary><span>05</span>Bagaimana cara mulai kerja sama?   <b aria-hidden="true">＋</b></summary><div class="faq-answer"><p>Kamu cukup cerita tentang usaha dan tujuanmu, lalu kami susun solusi kreatif yang pas untukmu.</p></div></details>
-        <details class="faq-item"><summary><span>06</span> Berapa lama prosesnya?  <b aria-hidden="true">＋</b></summary><div class="faq-answer"><p>Biasanya butuh beberapa minggu, tergantung paket dan kebutuhan usaha kamu.</p></div></details>
+        <% if (faqs && faqs.length) { %>
+          <% faqs.forEach(function(item, idx) { %>
+            <details class="faq-item">
+              <summary><span><%= String(idx + 1).padStart(2, '0') %></span> <%= item.question %><b aria-hidden="true">＋</b></summary>
+              <div class="faq-answer"><p><%= item.answer %></p></div>
+            </details>
+          <% }) %>
+        <% } else { %>
+          <p class="helper-note">Belum ada FAQ aktif saat ini.</p>
+        <% } %>
       </div>
     </section>
 
     <section class="section about-section" id="about">
-      <div class="about-mark reveal">S<span>✳</span>C</div>
+      <div class="about-mark reveal"><%= (about && about.mark_left) || 'S' %><span>✳</span><%= (about && about.mark_right) || 'C' %></div>
       <div class="about-copy reveal">
-        <p class="eyebrow">A LITTLE ABOUT US / 04</p>
-        <h2>Creative minds.<br><em>Real connection.</em></h2>
-        <p>Socialyze adalah creative agency untuk brand yang ingin tampil lebih percaya diri. Kami percaya desain yang baik bukan hanya terlihat menarik, tetapi juga membantu brand berkomunikasi dengan orang yang tepat.</p>
-        <a class="text-link" href="#contact">Let’s make something ↗</a>
+        <p class="eyebrow"><%= (about && about.eyebrow) || 'A LITTLE ABOUT US / 06' %></p>
+        <h2><%= (about && about.heading_line1) || 'Creative minds.' %><br><em><%= (about && about.heading_emphasis) || 'Real connection.' %></em></h2>
+        <p><%= (about && about.description) || 'Socialyze adalah creative agency untuk brand yang ingin tampil lebih percaya diri.' %></p>
+        <a class="text-link" href="#contact"><%= (about && about.cta_label) || 'Let’s make something ↗' %></a>
       </div>
     </section>
 
@@ -1934,7 +1960,7 @@
       <div class="footer-upper">
         <div class="footer-identity">
           <a class="footer-brand" href="#home" aria-label="Socialyze beranda"><img src="/static/website/images/logo.png" alt="SOCIALYZE Creative Agency"></a>
-          <p>Digital agency untuk membantu brand tumbuh melalui strategi dan kreativitas.</p>
+          <p><%= (about && about.footer_tagline) || 'Digital agency untuk membantu brand tumbuh melalui strategi dan kreativitas.' %></p>
           <div class="footer-socials" aria-label="Media sosial">
             <a href="#contact" aria-label="Instagram">◎</a>
             <a href="#contact" aria-label="LinkedIn">in</a>
@@ -2162,10 +2188,14 @@
         <div class="mt-step" id="mtPayStep" hidden>
           <button type="button" class="mt-back-btn" id="mtBackBtn">← Pilih metode pembayaran lain</button>
           <div class="mt-pay-box" style="margin-top:10px">
-            <strong id="mtSelectedLabel">QRIS</strong>
-            <div class="mt-qr-frame" id="mtQrWrap">
-              <img id="mtQrImage" src="" alt="Kode QRIS Resmi Midtrans" width="184" height="184" style="display:none;width:184px;height:184px;object-fit:contain;border-radius:8px;background:#ffffff" />
-              <svg id="mtQrFallbackSvg" viewBox="0 0 120 120" width="152" height="152" role="img" aria-label="Kode QR Midtrans QRIS">
+            <strong id="mtSelectedLabel">QRIS Resmi Midtrans</strong>
+            <div class="mt-qr-frame" id="mtQrWrap" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 16px;background:#ffffff;border:1px solid #e7d9b8;border-radius:14px">
+              <div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:220px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.08em;color:#430709;border-bottom:1px solid #efe4ca;padding-bottom:6px">
+                <strong style="font-size:13px;letter-spacing:.12em">QRIS</strong>
+                <span style="color:#7c5b53;font-size:10px">GPN · MIDTRANS</span>
+              </div>
+              <img id="mtQrImage" src="" alt="Kode QRIS Resmi Midtrans" width="212" height="212" style="display:none;width:212px;height:212px;object-fit:contain;image-rendering:pixelated;border-radius:6px;background:#ffffff" />
+              <svg id="mtQrFallbackSvg" viewBox="0 0 120 120" width="160" height="160" role="img" aria-label="Kode QR Midtrans QRIS">
                 <rect width="120" height="120" fill="#ffffff"/>
                 <rect x="8" y="8" width="32" height="32" rx="3" fill="none" stroke="#430709" stroke-width="6"/>
                 <rect x="17" y="17" width="14" height="14" fill="#430709"/>
@@ -2190,12 +2220,14 @@
                 <rect x="88" y="86" width="22" height="10" fill="#430709"/>
                 <rect x="94" y="102" width="16" height="10" fill="#430709"/>
               </svg>
+              <span style="font-size:11px;color:#6c4d46">GoPay · OVO · DANA · ShopeePay · Mobile Banking</span>
             </div>
             <div class="mt-va-box" id="mtVaNumber" hidden>8808 0000 0000 0000</div>
             <p id="mtExpiryNote" style="display:none;font-family:'DM Mono',monospace;font-size:11.5px;color:#6b0b0d;margin:2px 0 0"></p>
             <p id="mtInstructionText">Scan QRIS menggunakan aplikasi pembayaran pilihan kamu, lalu klik tombol di bawah untuk menyelesaikan pembayaran.</p>
           </div>
-          <button type="button" class="mt-primary-btn" id="mtConfirmPayBtn" style="margin-top:12px">Bayar Sekarang ✓</button>
+          <a id="mtDownloadQrBtn" class="mt-cancel-btn" href="#" download style="display:none;margin-top:10px;text-decoration:none;text-align:center;color:#430709;border-color:#d8c9a1;background:#fff9e6">Unduh Gambar QRIS (.png) ↓</a>
+          <button type="button" class="mt-primary-btn" id="mtConfirmPayBtn" style="margin-top:10px">Bayar Sekarang ✓</button>
           <button type="button" class="mt-cancel-btn" id="mtCancelStep2" style="margin-top:8px">Bayar Nanti</button>
         </div>
 
@@ -2242,7 +2274,10 @@
             <input id="hubEmailInput" name="email" type="email" placeholder="Email yang digunakan saat checkout (opsional jika dari sesi ini)">
           </label>
           <p class="hub-error" id="hubLookupError" hidden></p>
-          <button type="submit" class="button button-lime full-width">Buka Ruang Pesanan &amp; Chat ↗</button>
+          <button type="submit" id="hubLookupSubmit" class="button button-lime full-width">Buka Ruang Pesanan &amp; Chat ↗</button>
+          <p style="margin:4px 0 0;font-size:12.5px;color:#6b4e48;text-align:center">
+            Belum punya kode pesanan? <a href="#packages" data-close="orderHubModal" style="color:#6b0b0d;font-weight:700;text-decoration:underline">Pilih paket layanan</a> atau <button type="button" id="hubOpenConsultQuick" style="background:none;border:0;padding:0;color:#6b0b0d;font-weight:700;text-decoration:underline;cursor:pointer;font-size:12.5px">mulai konsultasi</button>.
+          </p>
         </form>
 
         <div id="hubOrderView" hidden>

@@ -23,9 +23,22 @@ export const ALLOWED_PAYMENT_METHODS = [
 export const ORDER_STATUS_CHOICES = [
   'Menunggu konfirmasi',
   'Sedang ditinjau',
+  'Sedang dikerjakan',
   'Selesai',
   'Dibatalkan',
 ] as const;
+
+export const PAYMENT_STATUS_CHOICES = [
+  'Menunggu Pembayaran',
+  'Pending',
+  'Lunas',
+  'Gagal',
+  'Kadaluarsa',
+  'Dibatalkan',
+] as const;
+
+export const PORTFOLIO_CATEGORY_CHOICES = ['branding', 'social', 'content'] as const;
+export type PortfolioCategory = (typeof PORTFOLIO_CATEGORY_CHOICES)[number];
 
 export const CONSULTATION_STATUS_CHOICES = [
   'Menunggu ditinjau',
@@ -41,9 +54,17 @@ export interface OrderItem {
   price: number;
 }
 
+export interface OrderHistoryEntry {
+  action: string;
+  detail: string;
+  actor: string;
+  created_at: Date;
+}
+
 export interface OrderRecord {
   id: number;
   reference: string;
+  user_id?: number | null;
   name: string;
   email: string;
   phone: string;
@@ -57,6 +78,7 @@ export interface OrderRecord {
   completion_note?: string;
   deliverable_url?: string;
   completed_at?: Date | null;
+  history?: OrderHistoryEntry[];
   items: OrderItem[];
   total: number;
   status: OrderStatus;
@@ -137,6 +159,63 @@ export interface ArticleRecord {
   created_at: Date;
 }
 
+export interface FaqRecord {
+  id: number;
+  question: string;
+  answer: string;
+  sort_order: number;
+  is_active: boolean;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface PortfolioRecord {
+  id: number;
+  title: string;
+  category: PortfolioCategory;
+  year: string;
+  placeholder_label: string;
+  image_url: string;
+  description: string;
+  sort_order: number;
+  is_active: boolean;
+  created_at: Date;
+}
+
+export interface AboutContentRecord {
+  eyebrow: string;
+  heading_line1: string;
+  heading_emphasis: string;
+  description: string;
+  mark_left: string;
+  mark_right: string;
+  cta_label: string;
+  footer_tagline: string;
+  updated_at: Date;
+}
+
+export interface DeliverableFileRecord {
+  id: string;
+  original_name: string;
+  stored_name: string;
+  mime_type: string;
+  size_bytes: number;
+  uploaded_at: Date;
+}
+
+export interface DeliverableRecord {
+  id: number;
+  order_reference: string;
+  user_id: number | null;
+  customer_email: string;
+  title: string;
+  notes: string;
+  uploaded_by: string;
+  files: DeliverableFileRecord[];
+  created_at: Date;
+  updated_at: Date;
+}
+
 export interface SessionRecord {
   id: string;
   userId: number | null;
@@ -183,12 +262,19 @@ export function slugifyTitle(title: string): string {
 }
 
 export function canAccessOrder(
-  order: Pick<OrderRecord, 'reference' | 'email'>,
-  user: Pick<UserRecord, 'is_staff' | 'email'> | null,
+  order: Pick<OrderRecord, 'reference' | 'email' | 'user_id'>,
+  user: Pick<UserRecord, 'is_staff' | 'email'> & { id?: number } | null,
   sessionOrderRefs: string[] = [],
   providedEmail?: string
 ): boolean {
   if (user?.is_staff) return true;
+  if (typeof order.user_id === 'number' && order.user_id > 0) {
+    if (user?.id && order.user_id === user.id) return true;
+    if (sessionOrderRefs.some((ref) => ref.toUpperCase() === order.reference.toUpperCase())) {
+      return true;
+    }
+    return false;
+  }
   const orderEmail = order.email.trim().toLowerCase();
   if (user?.email && user.email.trim().toLowerCase() === orderEmail) return true;
   if (sessionOrderRefs.some((ref) => ref.toUpperCase() === order.reference.toUpperCase())) {
@@ -198,6 +284,18 @@ export function canAccessOrder(
     return true;
   }
   return false;
+}
+
+export function isOrderOwnedByUser(
+  order: Pick<OrderRecord, 'email' | 'user_id'>,
+  user: Pick<UserRecord, 'id' | 'email'>
+): boolean {
+  if (typeof order.user_id === 'number' && order.user_id > 0) {
+    return order.user_id === user.id;
+  }
+  const userEmail = user.email.trim().toLowerCase();
+  const orderEmail = order.email.trim().toLowerCase();
+  return Boolean(userEmail && orderEmail && userEmail === orderEmail);
 }
 
 export function generateReference(prefix: 'SOC' | 'CON'): string {
@@ -424,6 +522,10 @@ export class AppStore {
   private services: ServiceRecord[] = [];
   private packages: PackageRecord[] = [];
   private articles: ArticleRecord[] = [];
+  private faqs: FaqRecord[] = [];
+  private portfolio: PortfolioRecord[] = [];
+  private about!: AboutContentRecord;
+  private deliverables: DeliverableRecord[] = [];
   private sessions: Map<string, SessionRecord> = new Map();
   private nextOrderId = 1;
   private nextMessageId = 1;
@@ -432,6 +534,9 @@ export class AppStore {
   private nextServiceId = 1;
   private nextPackageId = 1;
   private nextArticleId = 1;
+  private nextFaqId = 1;
+  private nextPortfolioId = 1;
+  private nextDeliverableId = 1;
   private persistenceEnabled: boolean;
 
   constructor(seedDefaults = true, persistenceEnabled = false) {
@@ -514,6 +619,18 @@ export class AppStore {
       if (local.articles) {
         this.articles = local.articles;
       }
+      if (local.faqs) {
+        this.faqs = local.faqs;
+      }
+      if (local.portfolio) {
+        this.portfolio = local.portfolio;
+      }
+      if (local.about) {
+        this.about = local.about;
+      }
+      if (local.deliverables) {
+        this.deliverables = local.deliverables;
+      }
       this.nextOrderId = Math.max(local.nextOrderId || 1, ...this.orders.map((o) => o.id + 1), 1);
       this.nextMessageId = Math.max(
         local.nextMessageId || 1,
@@ -541,6 +658,17 @@ export class AppStore {
         ...this.articles.map((a) => a.id + 1),
         1
       );
+      this.nextFaqId = Math.max(local.nextFaqId || 1, ...this.faqs.map((f) => f.id + 1), 1);
+      this.nextPortfolioId = Math.max(
+        local.nextPortfolioId || 1,
+        ...this.portfolio.map((p) => p.id + 1),
+        1
+      );
+      this.nextDeliverableId = Math.max(
+        local.nextDeliverableId || 1,
+        ...this.deliverables.map((d) => d.id + 1),
+        1
+      );
     }
   }
 
@@ -554,6 +682,10 @@ export class AppStore {
       services: this.services,
       packages: this.packages,
       articles: this.articles,
+      faqs: this.faqs,
+      portfolio: this.portfolio,
+      about: this.about,
+      deliverables: this.deliverables,
       nextOrderId: this.nextOrderId,
       nextMessageId: this.nextMessageId,
       nextConsultationId: this.nextConsultationId,
@@ -561,6 +693,9 @@ export class AppStore {
       nextServiceId: this.nextServiceId,
       nextPackageId: this.nextPackageId,
       nextArticleId: this.nextArticleId,
+      nextFaqId: this.nextFaqId,
+      nextPortfolioId: this.nextPortfolioId,
+      nextDeliverableId: this.nextDeliverableId,
     });
   }
 
@@ -756,6 +891,122 @@ export class AppStore {
         created_at: now,
       },
     ];
+
+    this.faqs = [
+      {
+        id: this.nextFaqId++,
+        question: 'Apa itu branding?',
+        answer:
+          'Branding adalah cara membuat usaha kamu punya identitas yang jelas, biar orang mudah ingat dan percaya.',
+        sort_order: 1,
+        is_active: true,
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: this.nextFaqId++,
+        question: 'Kenapa branding penting untuk UMKM?',
+        answer:
+          'Supaya usaha kamu terlihat lebih profesional, beda dari pesaing, dan lebih gampang menarik pelanggan.',
+        sort_order: 2,
+        is_active: true,
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: this.nextFaqId++,
+        question: 'Apa yang kalian bantu?',
+        answer:
+          'Kami bantu bikin strategi, desain visual (logo, warna, tampilan), dan konten yang sesuai dengan tujuan usaha kamu.',
+        sort_order: 3,
+        is_active: true,
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: this.nextFaqId++,
+        question: 'Apakah harus punya modal besar?',
+        answer:
+          'Tidak. Layanan kami bisa disesuaikan dengan kebutuhan dan kemampuan UMKM, mulai dari yang kecil sampai berkembang.',
+        sort_order: 4,
+        is_active: true,
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: this.nextFaqId++,
+        question: 'Bagaimana cara mulai kerja sama?',
+        answer:
+          'Kamu cukup cerita tentang usaha dan tujuanmu, lalu kami susun solusi kreatif yang pas untukmu.',
+        sort_order: 5,
+        is_active: true,
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: this.nextFaqId++,
+        question: 'Berapa lama prosesnya?',
+        answer:
+          'Biasanya butuh beberapa minggu, tergantung paket dan kebutuhan usaha kamu.',
+        sort_order: 6,
+        is_active: true,
+        created_at: now,
+        updated_at: now,
+      },
+    ];
+
+    this.portfolio = [
+      {
+        id: this.nextPortfolioId++,
+        title: 'Bold Identity',
+        category: 'branding',
+        year: '2026',
+        placeholder_label: 'STUDIO 01',
+        image_url: '/static/website/images/porto-1.jpg',
+        description: 'Eksplorasi identitas visual dengan karakter tegas dan palet warna berani.',
+        sort_order: 1,
+        is_active: true,
+        created_at: now,
+      },
+      {
+        id: this.nextPortfolioId++,
+        title: 'Social Presence',
+        category: 'social',
+        year: '2026',
+        placeholder_label: 'SOCIAL 02',
+        image_url: '/static/website/images/porto-2.jpg',
+        description: 'Konsep konten media sosial dengan sistem desain yang konsisten.',
+        sort_order: 2,
+        is_active: true,
+        created_at: now,
+      },
+      {
+        id: this.nextPortfolioId++,
+        title: 'Campaign Play',
+        category: 'content',
+        year: '2026',
+        placeholder_label: 'CAMPAIGN 03',
+        image_url: '/static/website/images/porto-3.jpg',
+        description: 'Konsep visual campaign yang playful dan mudah dikenali.',
+        sort_order: 3,
+        is_active: true,
+        created_at: now,
+      },
+    ];
+
+    this.about = {
+      eyebrow: 'A LITTLE ABOUT US / 06',
+      heading_line1: 'Creative minds.',
+      heading_emphasis: 'Real connection.',
+      description:
+        'Socialyze adalah creative agency untuk brand yang ingin tampil lebih percaya diri. Kami percaya desain yang baik bukan hanya terlihat menarik, tetapi juga membantu brand berkomunikasi dengan orang yang tepat.',
+      mark_left: 'S',
+      mark_right: 'C',
+      cta_label: 'Let’s make something ↗',
+      footer_tagline:
+        'Digital agency untuk membantu brand tumbuh melalui strategi dan kreativitas.',
+      updated_at: now,
+    };
   }
 
   // Sessions & Flash messages
@@ -1052,6 +1303,27 @@ export class AppStore {
     };
   }
 
+  listCustomerUsers(): UserRecord[] {
+    return this.users
+      .filter((u) => !u.is_staff)
+      .sort((a, b) => b.created_at.getTime() - a.created_at.getTime() || b.id - a.id);
+  }
+
+  private appendOrderHistory(order: OrderRecord, action: string, detail: string, actor = 'Sistem'): void {
+    if (!Array.isArray(order.history)) {
+      order.history = [];
+    }
+    order.history.unshift({
+      action: action.slice(0, 80),
+      detail: detail.slice(0, 400),
+      actor: actor.slice(0, 120),
+      created_at: new Date(),
+    });
+    if (order.history.length > 50) {
+      order.history = order.history.slice(0, 50);
+    }
+  }
+
   // Orders
   getPackagePriceMap(): Record<string, number> {
     const map: Record<string, number> = {};
@@ -1061,22 +1333,43 @@ export class AppStore {
     return Object.keys(map).length ? map : ALLOWED_PACKAGES;
   }
 
-  createOrder(payload: Record<string, unknown>):
-    | { ok: true; order: OrderRecord }
-    | { ok: false; error: string } {
+  createOrder(
+    payload: Record<string, unknown>,
+    linkedUserId?: number | null
+  ): { ok: true; order: OrderRecord } | { ok: false; error: string } {
     const validated = validateOrderPayload(payload, this.getPackagePriceMap());
     if (!validated.ok) return validated;
 
+    let resolvedUserId: number | null = linkedUserId ?? null;
+    if (!resolvedUserId) {
+      const matchedUser = this.users.find(
+        (u) => !u.is_staff && u.email.trim().toLowerCase() === validated.value.email.trim().toLowerCase()
+      );
+      if (matchedUser) {
+        resolvedUserId = matchedUser.id;
+      }
+    }
+
+    const now = new Date();
     const order: OrderRecord = {
       id: this.nextOrderId++,
       reference: generateReference('SOC'),
+      user_id: resolvedUserId,
       ...validated.value,
       payment_status: 'Menunggu Pembayaran',
       completion_note: '',
       deliverable_url: '',
       completed_at: null,
+      history: [
+        {
+          action: 'Pesanan dibuat',
+          detail: `${validated.value.items.map((i) => i.name).join(', ')} (${formatRupiah(validated.value.total)})`,
+          actor: validated.value.name,
+          created_at: now,
+        },
+      ],
       status: 'Menunggu konfirmasi',
-      created_at: new Date(),
+      created_at: now,
     };
     this.orders.push(order);
     this.persistLocal();
@@ -1096,6 +1389,82 @@ export class AppStore {
     const normalized = email.trim().toLowerCase();
     if (!normalized) return [];
     return this.listOrders().filter((o) => o.email.toLowerCase() === normalized);
+  }
+
+  listOrdersForUser(user: Pick<UserRecord, 'id' | 'email'>): OrderRecord[] {
+    return this.listOrders().filter((o) => isOrderOwnedByUser(o, user));
+  }
+
+  getUserProjectSummary(user: Pick<UserRecord, 'id' | 'email'>): {
+    totalOrders: number;
+    inProgressProjects: number;
+    completedProjects: number;
+    cancelledProjects: number;
+    deliverableCount: number;
+  } {
+    const userOrders = this.listOrdersForUser(user);
+    const completedProjects = userOrders.filter((o) => o.status === 'Selesai').length;
+    const cancelledProjects = userOrders.filter((o) => o.status === 'Dibatalkan').length;
+    const inProgressProjects = userOrders.filter(
+      (o) =>
+        o.status === 'Menunggu konfirmasi' ||
+        o.status === 'Sedang ditinjau' ||
+        o.status === 'Sedang dikerjakan'
+    ).length;
+    const deliverables = this.listDeliverablesForUser(user);
+    return {
+      totalOrders: userOrders.length,
+      inProgressProjects,
+      completedProjects,
+      cancelledProjects,
+      deliverableCount: deliverables.length,
+    };
+  }
+
+  linkOrderToCustomer(
+    orderId: number,
+    customerUserId: number | null,
+    actor = 'Admin'
+  ): { ok: true; order: OrderRecord } | { ok: false; error: string; notFound?: boolean } {
+    const order = this.getOrderById(orderId);
+    if (!order) {
+      return { ok: false, error: 'Pesanan tidak ditemukan.', notFound: true };
+    }
+    if (customerUserId === null) {
+      order.user_id = null;
+      this.appendOrderHistory(order, 'Tautan akun diperbarui', 'Tautan akun pelanggan dilepas (menggunakan email pesanan).', actor);
+    } else {
+      const targetUser = this.users.find((u) => u.id === customerUserId && !u.is_staff);
+      if (!targetUser) {
+        return { ok: false, error: 'Akun pelanggan tidak ditemukan.' };
+      }
+      order.user_id = targetUser.id;
+      this.appendOrderHistory(
+        order,
+        'Akun pelanggan ditautkan',
+        `Dihubungkan ke akun ${getFullName(targetUser)} (${targetUser.email}).`,
+        actor
+      );
+    }
+
+    // Keep linked deliverables in sync with order's resolved user_id
+    const resolvedEmail =
+      order.user_id !== null
+        ? this.users.find((u) => u.id === order.user_id)?.email ?? order.email
+        : order.email;
+    for (const del of this.deliverables) {
+      if (del.order_reference.toUpperCase() === order.reference.toUpperCase()) {
+        del.user_id = order.user_id ?? null;
+        del.customer_email = resolvedEmail;
+        del.updated_at = new Date();
+      }
+    }
+
+    this.persistLocal();
+    if (this.persistenceEnabled) {
+      void mysqlSync.syncOrderUpsert(order);
+    }
+    return { ok: true, order };
   }
 
   getOrderById(id: number): OrderRecord | null {
@@ -1119,11 +1488,27 @@ export class AppStore {
         | 'midtrans_transaction_id'
         | 'midtrans_payment_type'
       >
-    >
+    >,
+    actor = 'Midtrans / Sistem'
   ): OrderRecord | null {
     const order = this.getOrderByReference(reference);
     if (!order) return null;
+    const prevPay = order.payment_status;
+    const prevStatus = order.status;
     Object.assign(order, patch);
+    if (
+      (patch.payment_status && patch.payment_status !== prevPay) ||
+      (patch.status && patch.status !== prevStatus)
+    ) {
+      const changes: string[] = [];
+      if (patch.payment_status && patch.payment_status !== prevPay) {
+        changes.push(`Pembayaran: ${prevPay} → ${patch.payment_status}`);
+      }
+      if (patch.status && patch.status !== prevStatus) {
+        changes.push(`Pengerjaan: ${prevStatus} → ${patch.status}`);
+      }
+      this.appendOrderHistory(order, 'Pembaruan transaksi', changes.join(' · '), actor);
+    }
     this.persistLocal();
     if (this.persistenceEnabled) {
       void mysqlSync.syncOrderUpsert(order);
@@ -1135,7 +1520,7 @@ export class AppStore {
     id: number,
     status: string,
     paymentStatus?: string,
-    completionInfo?: { completionNote?: string; deliverableUrl?: string }
+    completionInfo?: { completionNote?: string; deliverableUrl?: string; actor?: string }
   ): { ok: true; order: OrderRecord } | { ok: false; error: string; notFound?: boolean } {
     const order = this.getOrderById(id);
     if (!order) {
@@ -1160,21 +1545,24 @@ export class AppStore {
       order.completion_note = completionInfo.completionNote.trim().slice(0, 2000);
     }
 
+    const prevStatus = order.status;
+    const prevPay = order.payment_status;
+
     order.status = status as OrderStatus;
     if (order.status === 'Selesai' && !order.completed_at) {
       order.completed_at = new Date();
     }
 
-    const validPaymentStatuses: PaymentStatus[] = [
-      'Menunggu Pembayaran',
-      'Pending',
-      'Lunas',
-      'Gagal',
-      'Kadaluarsa',
-      'Dibatalkan',
-    ];
+    const validPaymentStatuses: readonly PaymentStatus[] = PAYMENT_STATUS_CHOICES;
     if (paymentStatus && validPaymentStatuses.includes(paymentStatus as PaymentStatus)) {
       order.payment_status = paymentStatus as PaymentStatus;
+    }
+
+    const notes: string[] = [];
+    if (order.status !== prevStatus) notes.push(`Pengerjaan: ${prevStatus} → ${order.status}`);
+    if (order.payment_status !== prevPay) notes.push(`Pembayaran: ${prevPay} → ${order.payment_status}`);
+    if (notes.length) {
+      this.appendOrderHistory(order, 'Status diperbarui', notes.join(' · '), completionInfo?.actor || 'Admin');
     }
 
     this.persistLocal();
@@ -1188,8 +1576,12 @@ export class AppStore {
     const idx = this.orders.findIndex((o) => o.id === id);
     if (idx === -1) return null;
     const [removed] = this.orders.splice(idx, 1);
+    const upper = removed.reference.toUpperCase();
     this.orderMessages = this.orderMessages.filter(
-      (m) => m.order_reference.toUpperCase() !== removed.reference.toUpperCase()
+      (m) => m.order_reference.toUpperCase() !== upper
+    );
+    this.deliverables = this.deliverables.filter(
+      (d) => d.order_reference.toUpperCase() !== upper
     );
     this.persistLocal();
     if (this.persistenceEnabled) {
@@ -1450,6 +1842,10 @@ export class AppStore {
     const is_featured =
       input.is_featured === true || input.is_featured === 'on' || input.is_featured === 'true';
 
+    const detail_title = String(input.detail_title ?? '').trim().slice(0, 80) || 'DETAIL PAKET & REVISI';
+    const detail_features = this.parseFeatures(input.detail_features);
+    const detail_note = String(input.detail_note ?? '').trim().slice(0, 300);
+
     const pkg: PackageRecord = {
       id: this.nextPackageId++,
       code,
@@ -1459,6 +1855,9 @@ export class AppStore {
       price,
       unit,
       features,
+      detail_title,
+      detail_features: detail_features.length ? detail_features : undefined,
+      detail_note: detail_note || undefined,
       is_featured,
       created_at: new Date(),
     };
@@ -1502,6 +1901,17 @@ export class AppStore {
     pkg.price = price;
     pkg.unit = String(input.unit ?? pkg.unit).trim().slice(0, 40) || '/ proyek';
     pkg.features = features;
+    if (input.detail_title !== undefined) {
+      pkg.detail_title = String(input.detail_title).trim().slice(0, 80) || 'DETAIL PAKET & REVISI';
+    }
+    if (input.detail_features !== undefined) {
+      const parsedDetail = this.parseFeatures(input.detail_features);
+      pkg.detail_features = parsedDetail.length ? parsedDetail : undefined;
+    }
+    if (input.detail_note !== undefined) {
+      const note = String(input.detail_note).trim().slice(0, 300);
+      pkg.detail_note = note || undefined;
+    }
     pkg.is_featured =
       input.is_featured === true || input.is_featured === 'on' || input.is_featured === 'true';
 
@@ -1646,6 +2056,514 @@ export class AppStore {
     if (this.persistenceEnabled) {
       void mysqlSync.syncArticleDelete(id);
     }
+    return removed;
+  }
+
+  // FAQs CRUD (Kelola FAQ)
+  listFaqs(onlyActive = false): FaqRecord[] {
+    return this.faqs
+      .filter((f) => (!onlyActive ? true : f.is_active))
+      .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+  }
+
+  private normalizeFaqSortOrder(): void {
+    const sorted = this.listFaqs(false);
+    sorted.forEach((item, index) => {
+      item.sort_order = index + 1;
+    });
+  }
+
+  createFaq(input: Record<string, unknown>):
+    | { ok: true; faq: FaqRecord }
+    | { ok: false; error: string } {
+    const question = String(input.question ?? '').trim().slice(0, 300);
+    const answer = String(input.answer ?? '').trim().slice(0, 2000);
+    if (!question || !answer) {
+      return { ok: false, error: 'Pertanyaan dan jawaban FAQ wajib diisi.' };
+    }
+    const rawOrder = Number(input.sort_order);
+    const sort_order =
+      Number.isFinite(rawOrder) && rawOrder > 0 ? Math.round(rawOrder) : this.faqs.length + 1;
+    const is_active =
+      input.is_active === undefined
+        ? true
+        : input.is_active === true ||
+          input.is_active === 'on' ||
+          input.is_active === 'true' ||
+          input.is_active === '1';
+
+    const now = new Date();
+    const faq: FaqRecord = {
+      id: this.nextFaqId++,
+      question,
+      answer,
+      sort_order,
+      is_active,
+      created_at: now,
+      updated_at: now,
+    };
+    this.faqs.push(faq);
+    this.normalizeFaqSortOrder();
+    this.persistLocal();
+    return { ok: true, faq };
+  }
+
+  updateFaq(
+    id: number,
+    input: Record<string, unknown>
+  ): { ok: true; faq: FaqRecord } | { ok: false; error: string; notFound?: boolean } {
+    const faq = this.faqs.find((f) => f.id === id);
+    if (!faq) {
+      return { ok: false, error: 'FAQ tidak ditemukan.', notFound: true };
+    }
+    const question = String(input.question ?? '').trim().slice(0, 300);
+    const answer = String(input.answer ?? '').trim().slice(0, 2000);
+    if (!question || !answer) {
+      return { ok: false, error: 'Pertanyaan dan jawaban FAQ wajib diisi.' };
+    }
+    const rawOrder = Number(input.sort_order);
+    if (Number.isFinite(rawOrder) && rawOrder > 0) {
+      faq.sort_order = Math.round(rawOrder);
+    }
+    faq.question = question;
+    faq.answer = answer;
+    if (input.is_active !== undefined) {
+      faq.is_active =
+        input.is_active === true ||
+        input.is_active === 'on' ||
+        input.is_active === 'true' ||
+        input.is_active === '1';
+    }
+    faq.updated_at = new Date();
+    this.normalizeFaqSortOrder();
+    this.persistLocal();
+    return { ok: true, faq };
+  }
+
+  toggleFaqActive(id: number): FaqRecord | null {
+    const faq = this.faqs.find((f) => f.id === id);
+    if (!faq) return null;
+    faq.is_active = !faq.is_active;
+    faq.updated_at = new Date();
+    this.persistLocal();
+    return faq;
+  }
+
+  moveFaq(id: number, direction: 'up' | 'down'): boolean {
+    const sorted = this.listFaqs(false);
+    const idx = sorted.findIndex((f) => f.id === id);
+    if (idx === -1) return false;
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= sorted.length) return false;
+    const current = sorted[idx];
+    const target = sorted[swapIdx];
+    const tempOrder = current.sort_order;
+    current.sort_order = target.sort_order;
+    target.sort_order = tempOrder;
+    current.updated_at = new Date();
+    target.updated_at = new Date();
+    this.normalizeFaqSortOrder();
+    this.persistLocal();
+    return true;
+  }
+
+  deleteFaq(id: number): FaqRecord | null {
+    const idx = this.faqs.findIndex((f) => f.id === id);
+    if (idx === -1) return null;
+    const [removed] = this.faqs.splice(idx, 1);
+    this.normalizeFaqSortOrder();
+    this.persistLocal();
+    return removed;
+  }
+
+  // Portfolio CRUD (Kelola Portofolio)
+  listPortfolio(onlyActive = false): PortfolioRecord[] {
+    return this.portfolio
+      .filter((p) => (!onlyActive ? true : p.is_active))
+      .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+  }
+
+  createPortfolioItem(input: Record<string, unknown>):
+    | { ok: true; item: PortfolioRecord }
+    | { ok: false; error: string } {
+    const title = String(input.title ?? '').trim().slice(0, 120);
+    const description = String(input.description ?? '').trim().slice(0, 600);
+    const rawCat = String(input.category ?? 'branding').trim().toLowerCase() as PortfolioCategory;
+    const category: PortfolioCategory = (PORTFOLIO_CATEGORY_CHOICES as readonly string[]).includes(rawCat)
+      ? rawCat
+      : 'branding';
+    const year = String(input.year ?? '2026').trim().slice(0, 12) || '2026';
+    const placeholder_label =
+      String(input.placeholder_label ?? '').trim().slice(0, 32) ||
+      `${category.toUpperCase()} 0${this.portfolio.length + 1}`;
+    const image_url = String(input.image_url ?? '').trim().slice(0, 500);
+
+    if (!title || !description) {
+      return { ok: false, error: 'Judul dan deskripsi portofolio wajib diisi.' };
+    }
+    if (image_url && !isSafeImageUrl(image_url)) {
+      return {
+        ok: false,
+        error: 'URL gambar portofolio harus diawali http(s):// atau /static/.',
+      };
+    }
+
+    const rawOrder = Number(input.sort_order);
+    const sort_order =
+      Number.isFinite(rawOrder) && rawOrder > 0 ? Math.round(rawOrder) : this.portfolio.length + 1;
+    const is_active =
+      input.is_active === undefined
+        ? true
+        : input.is_active === true ||
+          input.is_active === 'on' ||
+          input.is_active === 'true' ||
+          input.is_active === '1';
+
+    const item: PortfolioRecord = {
+      id: this.nextPortfolioId++,
+      title,
+      category,
+      year,
+      placeholder_label,
+      image_url: image_url || '/static/website/images/porto-1.jpg',
+      description,
+      sort_order,
+      is_active,
+      created_at: new Date(),
+    };
+    this.portfolio.push(item);
+    this.persistLocal();
+    return { ok: true, item };
+  }
+
+  updatePortfolioItem(
+    id: number,
+    input: Record<string, unknown>
+  ): { ok: true; item: PortfolioRecord } | { ok: false; error: string; notFound?: boolean } {
+    const item = this.portfolio.find((p) => p.id === id);
+    if (!item) {
+      return { ok: false, error: 'Portofolio tidak ditemukan.', notFound: true };
+    }
+    const title = String(input.title ?? '').trim().slice(0, 120);
+    const description = String(input.description ?? '').trim().slice(0, 600);
+    const rawCat = String(input.category ?? item.category).trim().toLowerCase() as PortfolioCategory;
+    const image_url = String(input.image_url ?? '').trim().slice(0, 500);
+    if (!title || !description) {
+      return { ok: false, error: 'Judul dan deskripsi portofolio wajib diisi.' };
+    }
+    if (image_url && !isSafeImageUrl(image_url)) {
+      return {
+        ok: false,
+        error: 'URL gambar portofolio harus diawali http(s):// atau /static/.',
+      };
+    }
+    item.title = title;
+    item.description = description;
+    item.category = (PORTFOLIO_CATEGORY_CHOICES as readonly string[]).includes(rawCat)
+      ? rawCat
+      : item.category;
+    item.year = String(input.year ?? item.year).trim().slice(0, 12) || item.year;
+    item.placeholder_label =
+      String(input.placeholder_label ?? item.placeholder_label).trim().slice(0, 32) ||
+      item.placeholder_label;
+    if (image_url) item.image_url = image_url;
+    const rawOrder = Number(input.sort_order);
+    if (Number.isFinite(rawOrder) && rawOrder > 0) {
+      item.sort_order = Math.round(rawOrder);
+    }
+    item.is_active =
+      input.is_active === true ||
+      input.is_active === 'on' ||
+      input.is_active === 'true' ||
+      input.is_active === '1';
+
+    this.persistLocal();
+    return { ok: true, item };
+  }
+
+  deletePortfolioItem(id: number): PortfolioRecord | null {
+    const idx = this.portfolio.findIndex((p) => p.id === id);
+    if (idx === -1) return null;
+    const [removed] = this.portfolio.splice(idx, 1);
+    this.persistLocal();
+    return removed;
+  }
+
+  // About Us Content (Kelola Tentang Kami)
+  getAboutContent(): AboutContentRecord {
+    return { ...this.about };
+  }
+
+  updateAboutContent(input: Record<string, unknown>):
+    | { ok: true; about: AboutContentRecord }
+    | { ok: false; error: string } {
+    const heading_line1 = String(input.heading_line1 ?? '').trim().slice(0, 120);
+    const heading_emphasis = String(input.heading_emphasis ?? '').trim().slice(0, 120);
+    const description = String(input.description ?? '').trim().slice(0, 1200);
+    if (!heading_line1 || !description) {
+      return { ok: false, error: 'Judul utama dan deskripsi Tentang Kami wajib diisi.' };
+    }
+    this.about = {
+      eyebrow: String(input.eyebrow ?? this.about.eyebrow).trim().slice(0, 60) || this.about.eyebrow,
+      heading_line1,
+      heading_emphasis: heading_emphasis || this.about.heading_emphasis,
+      description,
+      mark_left: String(input.mark_left ?? this.about.mark_left).trim().slice(0, 4) || 'S',
+      mark_right: String(input.mark_right ?? this.about.mark_right).trim().slice(0, 4) || 'C',
+      cta_label: String(input.cta_label ?? this.about.cta_label).trim().slice(0, 80) || this.about.cta_label,
+      footer_tagline:
+        String(input.footer_tagline ?? this.about.footer_tagline).trim().slice(0, 260) ||
+        this.about.footer_tagline,
+      updated_at: new Date(),
+    };
+    this.persistLocal();
+    return { ok: true, about: this.getAboutContent() };
+  }
+
+  // Project Deliverables (Kelola Hasil Layanan)
+  listDeliverables(orderReference?: string): DeliverableRecord[] {
+    const upper = orderReference ? orderReference.trim().toUpperCase() : '';
+    return this.deliverables
+      .filter((d) => (!upper ? true : d.order_reference.toUpperCase() === upper))
+      .sort((a, b) => b.created_at.getTime() - a.created_at.getTime() || b.id - a.id);
+  }
+
+  listDeliverablesForUser(user: Pick<UserRecord, 'id' | 'email'>): DeliverableRecord[] {
+    const ownedRefs = new Set(
+      this.listOrdersForUser(user).map((o) => o.reference.toUpperCase())
+    );
+    const normalizedEmail = user.email.trim().toLowerCase();
+    return this.deliverables
+      .filter((d) => {
+        const order = this.getOrderByReference(d.order_reference);
+        if (order) {
+          return isOrderOwnedByUser(order, user);
+        }
+        return (
+          ownedRefs.has(d.order_reference.toUpperCase()) ||
+          (d.user_id !== null && d.user_id === user.id) ||
+          (Boolean(normalizedEmail) && d.customer_email.trim().toLowerCase() === normalizedEmail)
+        );
+      })
+      .sort((a, b) => b.created_at.getTime() - a.created_at.getTime() || b.id - a.id);
+  }
+
+  getDeliverableById(id: number): DeliverableRecord | null {
+    return this.deliverables.find((d) => d.id === id) ?? null;
+  }
+
+  findDeliverableFileById(fileId: string): {
+    deliverable: DeliverableRecord;
+    file: DeliverableFileRecord;
+    order: OrderRecord | null;
+  } | null {
+    for (const del of this.deliverables) {
+      const file = del.files.find((f) => f.id === fileId);
+      if (file) {
+        return {
+          deliverable: del,
+          file,
+          order: this.getOrderByReference(del.order_reference),
+        };
+      }
+    }
+    return null;
+  }
+
+  canUserDownloadDeliverableFile(
+    fileId: string,
+    user: UserRecord | null
+  ):
+    | { allowed: true; deliverable: DeliverableRecord; file: DeliverableFileRecord; order: OrderRecord | null }
+    | { allowed: false; reason: 'unauthenticated' | 'not_found' | 'forbidden' } {
+    if (!user) {
+      return { allowed: false, reason: 'unauthenticated' };
+    }
+    const found = this.findDeliverableFileById(fileId);
+    if (!found) {
+      return { allowed: false, reason: 'not_found' };
+    }
+    if (user.is_staff) {
+      return { allowed: true, ...found };
+    }
+    if (found.order) {
+      if (isOrderOwnedByUser(found.order, user)) {
+        return { allowed: true, ...found };
+      }
+      return { allowed: false, reason: 'forbidden' };
+    }
+    const emailMatch =
+      Boolean(user.email) &&
+      found.deliverable.customer_email.trim().toLowerCase() === user.email.trim().toLowerCase();
+    if ((found.deliverable.user_id && found.deliverable.user_id === user.id) || emailMatch) {
+      return { allowed: true, ...found };
+    }
+    return { allowed: false, reason: 'forbidden' };
+  }
+
+  createDeliverable(input: {
+    orderReference: string;
+    title: string;
+    notes?: string;
+    uploadedBy?: string;
+    files: Array<{
+      original_name: string;
+      stored_name: string;
+      mime_type: string;
+      size_bytes: number;
+    }>;
+  }): { ok: true; deliverable: DeliverableRecord; order: OrderRecord } | { ok: false; error: string } {
+    const order = this.getOrderByReference(input.orderReference);
+    if (!order) {
+      return { ok: false, error: 'Pesanan tidak ditemukan.' };
+    }
+    const title = String(input.title ?? '').trim().slice(0, 180);
+    if (!title) {
+      return { ok: false, error: 'Judul hasil pekerjaan wajib diisi.' };
+    }
+    if (!Array.isArray(input.files) || input.files.length === 0) {
+      return { ok: false, error: 'Unggah minimal 1 file hasil pekerjaan.' };
+    }
+
+    const now = new Date();
+    const fileRecords: DeliverableFileRecord[] = input.files.map((f) => ({
+      id: crypto.randomUUID(),
+      original_name: f.original_name.slice(0, 180),
+      stored_name: f.stored_name,
+      mime_type: f.mime_type || 'application/octet-stream',
+      size_bytes: f.size_bytes,
+      uploaded_at: now,
+    }));
+
+    const deliverable: DeliverableRecord = {
+      id: this.nextDeliverableId++,
+      order_reference: order.reference,
+      user_id: order.user_id ?? null,
+      customer_email: order.email,
+      title,
+      notes: String(input.notes ?? '').trim().slice(0, 2000),
+      uploaded_by: String(input.uploadedBy ?? 'Tim Socialyze').trim().slice(0, 120) || 'Tim Socialyze',
+      files: fileRecords,
+      created_at: now,
+      updated_at: now,
+    };
+
+    this.deliverables.push(deliverable);
+    this.appendOrderHistory(
+      order,
+      'Hasil layanan diunggah',
+      `"${deliverable.title}" (${fileRecords.length} file)`,
+      deliverable.uploaded_by
+    );
+    this.persistLocal();
+    return { ok: true, deliverable, order };
+  }
+
+  updateDeliverable(
+    id: number,
+    input: { title: string; notes?: string }
+  ): { ok: true; deliverable: DeliverableRecord } | { ok: false; error: string; notFound?: boolean } {
+    const del = this.getDeliverableById(id);
+    if (!del) {
+      return { ok: false, error: 'Data hasil layanan tidak ditemukan.', notFound: true };
+    }
+    const title = String(input.title ?? '').trim().slice(0, 180);
+    if (!title) {
+      return { ok: false, error: 'Judul hasil pekerjaan wajib diisi.' };
+    }
+    del.title = title;
+    del.notes = String(input.notes ?? '').trim().slice(0, 2000);
+    del.updated_at = new Date();
+    this.persistLocal();
+    return { ok: true, deliverable: del };
+  }
+
+  addFilesToDeliverable(
+    id: number,
+    newFiles: Array<{
+      original_name: string;
+      stored_name: string;
+      mime_type: string;
+      size_bytes: number;
+    }>
+  ): { ok: true; deliverable: DeliverableRecord } | { ok: false; error: string; notFound?: boolean } {
+    const del = this.getDeliverableById(id);
+    if (!del) {
+      return { ok: false, error: 'Data hasil layanan tidak ditemukan.', notFound: true };
+    }
+    if (!newFiles.length) {
+      return { ok: false, error: 'Pilih minimal 1 file untuk ditambahkan.' };
+    }
+    const now = new Date();
+    for (const f of newFiles) {
+      del.files.push({
+        id: crypto.randomUUID(),
+        original_name: f.original_name.slice(0, 180),
+        stored_name: f.stored_name,
+        mime_type: f.mime_type || 'application/octet-stream',
+        size_bytes: f.size_bytes,
+        uploaded_at: now,
+      });
+    }
+    del.updated_at = now;
+    this.persistLocal();
+    return { ok: true, deliverable: del };
+  }
+
+  replaceDeliverableFile(
+    deliverableId: number,
+    fileId: string,
+    replacement: {
+      original_name: string;
+      stored_name: string;
+      mime_type: string;
+      size_bytes: number;
+    }
+  ):
+    | { ok: true; deliverable: DeliverableRecord; oldStoredName: string; file: DeliverableFileRecord }
+    | { ok: false; error: string; notFound?: boolean } {
+    const del = this.getDeliverableById(deliverableId);
+    if (!del) {
+      return { ok: false, error: 'Data hasil layanan tidak ditemukan.', notFound: true };
+    }
+    const target = del.files.find((f) => f.id === fileId);
+    if (!target) {
+      return { ok: false, error: 'File tidak ditemukan.', notFound: true };
+    }
+    const oldStoredName = target.stored_name;
+    target.original_name = replacement.original_name.slice(0, 180);
+    target.stored_name = replacement.stored_name;
+    target.mime_type = replacement.mime_type || 'application/octet-stream';
+    target.size_bytes = replacement.size_bytes;
+    target.uploaded_at = new Date();
+    del.updated_at = new Date();
+    this.persistLocal();
+    return { ok: true, deliverable: del, oldStoredName, file: target };
+  }
+
+  deleteDeliverableFile(
+    deliverableId: number,
+    fileId: string
+  ): { ok: true; removedFile: DeliverableFileRecord; deliverable: DeliverableRecord } | { ok: false; error: string } {
+    const del = this.getDeliverableById(deliverableId);
+    if (!del) {
+      return { ok: false, error: 'Data hasil layanan tidak ditemukan.' };
+    }
+    const idx = del.files.findIndex((f) => f.id === fileId);
+    if (idx === -1) {
+      return { ok: false, error: 'File tidak ditemukan.' };
+    }
+    const [removedFile] = del.files.splice(idx, 1);
+    del.updated_at = new Date();
+    this.persistLocal();
+    return { ok: true, removedFile, deliverable: del };
+  }
+
+  deleteDeliverable(id: number): DeliverableRecord | null {
+    const idx = this.deliverables.findIndex((d) => d.id === id);
+    if (idx === -1) return null;
+    const [removed] = this.deliverables.splice(idx, 1);
+    this.persistLocal();
     return removed;
   }
 }

@@ -222,6 +222,7 @@ function closeModal(id) {
   modal.classList.remove("is-open");
   modal.setAttribute("aria-hidden", "true");
   if (!$(".modal-backdrop.is-open")) document.body.classList.remove("modal-open");
+  document.dispatchEvent(new CustomEvent("modal:closed", { detail: { id } }));
 }
 $("#openCheckout")?.addEventListener("click", () => {
   if (!cart.length) {
@@ -342,8 +343,63 @@ async function syncOrderPaymentStatus(reference) {
   return null;
 }
 
+let activePaymentRedirected = false;
+let snapWatchTimer = null;
+let snapWatchFocusHandler = null;
+let snapWatchVisHandler = null;
+
+function stopSnapStatusWatcher() {
+  if (snapWatchTimer) {
+    clearInterval(snapWatchTimer);
+    snapWatchTimer = null;
+  }
+  if (snapWatchFocusHandler) {
+    window.removeEventListener("focus", snapWatchFocusHandler);
+    snapWatchFocusHandler = null;
+  }
+  if (snapWatchVisHandler) {
+    document.removeEventListener("visibilitychange", snapWatchVisHandler);
+    snapWatchVisHandler = null;
+  }
+}
+
 function redirectToHomeAfterPayment(state, reference) {
+  if (activePaymentRedirected) return;
+  activePaymentRedirected = true;
+  stopSnapStatusWatcher();
+  try { window.snap?.hide?.(); } catch {}
+  closeModal("midtransPaymentModal");
+  closeModal("successModal");
   window.location.assign(`/?payment=${encodeURIComponent(state)}&order_id=${encodeURIComponent(reference)}`);
+}
+
+function startSnapStatusWatcher(order) {
+  stopSnapStatusWatcher();
+  activePaymentRedirected = false;
+  if (!order || !order.id) return;
+
+  let checking = false;
+  const checkNow = async () => {
+    if (checking || activePaymentRedirected) return;
+    checking = true;
+    try {
+      const latest = await syncOrderPaymentStatus(order.id);
+      if (latest?.paymentStatus === "Lunas") {
+        order.paymentStatus = "Lunas";
+        redirectToHomeAfterPayment("success", order.id);
+      }
+    } finally {
+      checking = false;
+    }
+  };
+
+  snapWatchTimer = setInterval(checkNow, 3000);
+  snapWatchFocusHandler = () => { checkNow(); };
+  snapWatchVisHandler = () => {
+    if (document.visibilityState === "visible") checkNow();
+  };
+  window.addEventListener("focus", snapWatchFocusHandler);
+  document.addEventListener("visibilitychange", snapWatchVisHandler);
 }
 
 /* Interactive Midtrans Payment Sheet Controller (Core API Live QRIS/VA, Sandbox Preview, or Manual Transfer) */
@@ -370,6 +426,7 @@ const midtransSheet = (() => {
   const successDescEl = $("#mtSuccessDesc");
   const successTxEl = $("#mtSuccessTxId");
   const goHomeBtn = $("#mtGoHomeNowBtn");
+  const downloadQrBtn = $("#mtDownloadQrBtn");
   const closeBtn = $("#mtCloseBtn");
   const cancel1 = $("#mtCancelStep1");
   const cancel2 = $("#mtCancelStep2");
@@ -381,11 +438,21 @@ const midtransSheet = (() => {
   let activeCharge = null;
   let redirectTimer = null;
   let pollTimer = null;
+  let pollFocusHandler = null;
+  let pollVisHandler = null;
 
   function stopPolling() {
     if (pollTimer) {
       clearInterval(pollTimer);
       pollTimer = null;
+    }
+    if (pollFocusHandler) {
+      window.removeEventListener("focus", pollFocusHandler);
+      pollFocusHandler = null;
+    }
+    if (pollVisHandler) {
+      document.removeEventListener("visibilitychange", pollVisHandler);
+      pollVisHandler = null;
     }
   }
 
@@ -413,6 +480,7 @@ const midtransSheet = (() => {
   function resetQrDisplay() {
     if (qrImg) {
       qrImg.style.display = "none";
+      qrImg.onerror = null;
       qrImg.removeAttribute("src");
     }
     if (qrFallbackSvg) {
@@ -421,6 +489,10 @@ const midtransSheet = (() => {
     if (expiryEl) {
       expiryEl.style.display = "none";
       expiryEl.textContent = "";
+    }
+    if (downloadQrBtn) {
+      downloadQrBtn.style.display = "none";
+      downloadQrBtn.setAttribute("href", "#");
     }
   }
 
@@ -458,13 +530,25 @@ const midtransSheet = (() => {
 
   function startLivePolling(orderRef) {
     stopPolling();
-    pollTimer = setInterval(async () => {
-      const latest = await syncOrderPaymentStatus(orderRef);
-      if (latest?.paymentStatus === "Lunas") {
-        currentOrder.paymentStatus = "Lunas";
-        showPaidSuccess(activeCharge?.transactionId || "", "Lunas");
+    let inFlight = false;
+    const checkNow = async () => {
+      if (inFlight || !currentOrder || currentOrder.id !== orderRef) return;
+      inFlight = true;
+      try {
+        const latest = await syncOrderPaymentStatus(orderRef);
+        if (latest?.paymentStatus === "Lunas") {
+          currentOrder.paymentStatus = "Lunas";
+          showPaidSuccess(activeCharge?.transactionId || "", "Lunas");
+        }
+      } finally {
+        inFlight = false;
       }
-    }, 4500);
+    };
+    pollTimer = setInterval(checkNow, 3000);
+    pollFocusHandler = () => { checkNow(); };
+    pollVisHandler = () => { if (!document.hidden) checkNow(); };
+    window.addEventListener("focus", pollFocusHandler);
+    document.addEventListener("visibilitychange", pollVisHandler);
   }
 
   function selectChannel(channel, label) {
@@ -504,9 +588,18 @@ const midtransSheet = (() => {
     showStep("pay");
   }
 
-  function cancelAndClose() {
+  async function cancelAndClose() {
     if (redirectTimer) { clearTimeout(redirectTimer); redirectTimer = null; }
     stopPolling();
+    if (isLiveCoreMode && currentOrder && currentOrder.paymentStatus !== "Lunas") {
+      const latest = await syncOrderPaymentStatus(currentOrder.id);
+      if (latest?.paymentStatus === "Lunas") {
+        currentOrder.paymentStatus = "Lunas";
+        closeModal("midtransPaymentModal");
+        redirectToHomeAfterPayment("success", currentOrder.id);
+        return;
+      }
+    }
     closeModal("midtransPaymentModal");
     if (currentOrder && currentOrder.paymentStatus !== "Lunas") {
       showOrderResultModal(
@@ -633,11 +726,21 @@ const midtransSheet = (() => {
 
       if (charge.qrCodeUrl && isSafeMidtransQrUrl(charge.qrCodeUrl) && qrImg) {
         selectedLabelEl.textContent = "QRIS Resmi Midtrans";
-        qrImg.src = charge.qrCodeUrl;
+        const proxyUrl = `/api/payments/qris-image/?url=${encodeURIComponent(charge.qrCodeUrl)}`;
+        qrImg.onerror = () => {
+          qrImg.onerror = null;
+          qrImg.src = charge.qrCodeUrl;
+        };
+        qrImg.src = proxyUrl;
         qrImg.style.display = "block";
         if (qrFallbackSvg) qrFallbackSvg.style.display = "none";
         qrWrap.hidden = false;
-        instructionEl.textContent = `Scan kode QRIS resmi Midtrans di atas senilai ${rupiah(order.total)} menggunakan aplikasi e-wallet atau mobile banking. Status akan terkonfirmasi otomatis.`;
+        if (downloadQrBtn) {
+          downloadQrBtn.href = `${proxyUrl}&download=1&ref=${encodeURIComponent(order.id)}`;
+          downloadQrBtn.setAttribute("download", `QRIS-${order.id}.png`);
+          downloadQrBtn.style.display = "block";
+        }
+        instructionEl.textContent = `Scan kode QRIS resmi Midtrans di atas senilai ${rupiah(order.total)} menggunakan e-wallet atau mobile banking. Status dicek otomatis dan halaman akan kembali ke beranda begitu pembayaran berhasil.`;
       } else if (charge.vaNumber) {
         selectedLabelEl.textContent = `${charge.vaBank || "Bank"} Virtual Account`;
         vaEl.textContent = charge.vaNumber;
@@ -692,12 +795,19 @@ $("#checkoutForm").addEventListener("submit", async event => {
 
     const isMidtrans = payment.toLowerCase().includes("midtrans");
 
-    if (isMidtrans && order.snapToken && window.snap && typeof window.snap.pay === "function") {
-      // Live Midtrans Snap popup — redirect to homepage ONLY after payment succeeds!
+    if (isMidtrans && order.coreCharge) {
+      // Primary: Real Midtrans Core API QRIS rendered directly with crisp scannable PNG + auto-return polling
+      midtransSheet.openCoreCharge(order, order.coreCharge);
+    } else if (isMidtrans && order.snapToken && window.snap && typeof window.snap.pay === "function") {
+      // Fallback: Midtrans Snap popup with background settlement poller
+      startSnapStatusWatcher(order);
       try {
         window.snap.pay(order.snapToken, {
           onSuccess: async () => {
-            await syncOrderPaymentStatus(order.id);
+            await Promise.race([
+              syncOrderPaymentStatus(order.id),
+              new Promise(resolve => setTimeout(resolve, 1500)),
+            ]);
             redirectToHomeAfterPayment("success", order.id);
           },
           onPending: async () => {
@@ -709,11 +819,17 @@ $("#checkoutForm").addEventListener("submit", async event => {
             }
             showOrderResultModal(
               order,
-              "Selesaikan pembayaran di Midtrans terlebih dahulu. Setelah dibayar, klik tombol di bawah untuk memverifikasi dan kembali ke halaman utama.",
+              "Pembayaran QRIS kamu sedang menunggu konfirmasi. Halaman akan otomatis kembali ke beranda begitu pembayaran berhasil.",
               { showCheckStatus: true }
             );
           },
-          onError: () => {
+          onError: async () => {
+            const latest = await syncOrderPaymentStatus(order.id);
+            if (latest?.paymentStatus === "Lunas") {
+              redirectToHomeAfterPayment("success", order.id);
+              return;
+            }
+            stopSnapStatusWatcher();
             order.paymentStatus = "Gagal";
             showOrderResultModal(
               order,
@@ -721,15 +837,21 @@ $("#checkoutForm").addEventListener("submit", async event => {
               { showCheckStatus: true }
             );
           },
-          onClose: () => {
+          onClose: async () => {
+            const latest = await syncOrderPaymentStatus(order.id);
+            if (latest?.paymentStatus === "Lunas") {
+              redirectToHomeAfterPayment("success", order.id);
+              return;
+            }
             showOrderResultModal(
               order,
-              "Pembayaran Midtrans belum selesai. Lanjutkan pembayaran melalui tombol di bawah, lalu kamu akan diarahkan kembali ke halaman utama setelah dibayar.",
+              "Pembayaran Midtrans belum selesai. Lanjutkan pembayaran melalui tombol di bawah, atau klik cek status jika kamu sudah scan QRIS.",
               { showCheckStatus: true }
             );
           }
         });
       } catch {
+        stopSnapStatusWatcher();
         if (order.redirectUrl) {
           window.location.assign(order.redirectUrl);
         }
@@ -737,9 +859,6 @@ $("#checkoutForm").addEventListener("submit", async event => {
     } else if (isMidtrans && order.redirectUrl) {
       // Live Midtrans Snap hosted page (redirects back to /?payment=finish&order_id=... after payment)
       window.location.assign(order.redirectUrl);
-    } else if (isMidtrans && order.coreCharge) {
-      // Real Midtrans Core API QRIS / VA rendered natively in SOCIALYZE Red Payment Modal!
-      midtransSheet.openCoreCharge(order, order.coreCharge);
     } else if (isMidtrans && order.midtransConfigured && order.midtransNotice) {
       const mismatchNote = order.keyEnvMismatch
         ? " Selain itu, MIDTRANS_CLIENT_KEY belum berawalan SB-Mid-client- (harus sama-sama dari tab Sandbox)."
@@ -832,16 +951,18 @@ if (footerConsultation) footerConsultation.addEventListener('click', () => docum
 
 /* Single-view forms: no multi-step checkout/consultation wizard needed */
 
-/* Real-time Order Completion Info & Live Chat Hub (/ws/orders) + Post-Payment Homepage Return */
+/* Real-time Order Completion Info & Live Chat Hub (REST-first + WebSocket + Polling) + Post-Payment Homepage Return */
 (function initOrderHubAndPaymentReturn() {
   const openBtn = $("#openOrderHub");
   const modal = $("#orderHubModal");
   const lookupForm = $("#hubLookupForm");
+  const lookupSubmit = $("#hubLookupSubmit");
   const refInput = $("#hubRefInput");
   const emailInput = $("#hubEmailInput");
   const lookupError = $("#hubLookupError");
   const orderView = $("#hubOrderView");
   const switchBtn = $("#hubSwitchOrder");
+  const quickConsultBtn = $("#hubOpenConsultQuick");
 
   const orderRefEl = $("#hubOrderRef");
   const orderMetaEl = $("#hubOrderMeta");
@@ -858,6 +979,7 @@ if (footerConsultation) footerConsultation.addEventListener('click', () => docum
   const chatError = $("#hubChatError");
   const chatForm = $("#hubChatForm");
   const chatInput = $("#hubChatInput");
+  const chatSendBtn = $("#hubChatSend");
 
   const banner = $("#paymentReturnBanner");
   const bannerEyebrow = $("#paymentBannerEyebrow");
@@ -869,7 +991,7 @@ if (footerConsultation) footerConsultation.addEventListener('click', () => docum
   let activeRef = "";
   let activeEmail = "";
   let ws = null;
-  let reconnectTimer = null;
+  let pollTimer = null;
   let renderedIds = new Set();
 
   function setError(el, msg) {
@@ -883,13 +1005,13 @@ if (footerConsultation) footerConsultation.addEventListener('click', () => docum
     }
   }
 
-  function disconnectWs() {
-    if (reconnectTimer) {
-      clearTimeout(reconnectTimer);
-      reconnectTimer = null;
+  function disconnectRealtime() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
     }
     if (ws) {
-      try { ws.onclose = null; ws.close(); } catch {}
+      try { ws.onclose = null; ws.onerror = null; ws.close(); } catch {}
       ws = null;
     }
   }
@@ -1006,7 +1128,78 @@ if (footerConsultation) footerConsultation.addEventListener('click', () => docum
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
-  function connectRoom(reference, email) {
+  async function fetchRoomViaRest(reference, email) {
+    const query = email ? `?email=${encodeURIComponent(email)}` : "";
+    const resp = await fetch(`/api/orders/${encodeURIComponent(reference)}/chat/${query}`, {
+      credentials: "same-origin",
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const err = new Error(data.error || "Gagal membuka ruang pesanan.");
+      err.status = resp.status;
+      throw err;
+    }
+    return data;
+  }
+
+  function startRestPolling(reference, email) {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      if (!modal?.classList.contains("is-open") || !activeRef || orderView.hidden) {
+        disconnectRealtime();
+        return;
+      }
+      if (ws && ws.readyState === WebSocket.OPEN) return;
+      try {
+        const data = await fetchRoomViaRest(reference, email);
+        if (data.order) renderOrderState(data.order);
+        if (Array.isArray(data.messages)) {
+          data.messages.forEach(msg => appendSingleMessage(msg));
+        }
+      } catch {
+        // Silent retry on next interval
+      }
+    }, 4000);
+  }
+
+  function attachOptionalWebSocket(reference, email) {
+    try {
+      const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const socket = new WebSocket(`${wsProtocol}//${window.location.host}/ws/orders`);
+      ws = socket;
+
+      socket.addEventListener("open", () => {
+        socket.send(JSON.stringify({ type: "room:join", reference, email }));
+      });
+
+      socket.addEventListener("message", event => {
+        let data;
+        try { data = JSON.parse(event.data); } catch { return; }
+
+        if (data.type === "room:state") {
+          renderOrderState(data.order);
+          if (Array.isArray(data.messages)) {
+            data.messages.forEach(msg => appendSingleMessage(msg));
+          }
+        } else if (data.type === "order:updated") {
+          renderOrderState(data.order);
+        } else if (data.type === "chat:message") {
+          appendSingleMessage(data.message);
+        } else if (data.type === "error" && !orderView.hidden) {
+          setError(chatError, data.error || "Gagal mengirim pesan.");
+        }
+      });
+
+      socket.addEventListener("error", () => {
+        // Fallback polling is already active for serverless hosts (e.g. Vercel)
+        try { socket.close(); } catch {}
+      });
+    } catch {
+      // WebSocket unavailable — HTTP REST polling keeps chat live
+    }
+  }
+
+  async function connectRoom(reference, email, options = {}) {
     const cleanRef = String(reference || "").trim().toUpperCase();
     const cleanEmail = String(email || "").trim();
     if (!cleanRef) return;
@@ -1015,48 +1208,38 @@ if (footerConsultation) footerConsultation.addEventListener('click', () => docum
     activeEmail = cleanEmail;
     setError(lookupError, "");
     setError(chatError, "");
-    disconnectWs();
+    disconnectRealtime();
 
-    const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const socket = new WebSocket(`${wsProtocol}//${window.location.host}/ws/orders`);
-    ws = socket;
+    const oldBtnText = lookupSubmit ? lookupSubmit.textContent : "";
+    if (lookupSubmit) {
+      lookupSubmit.disabled = true;
+      lookupSubmit.textContent = "Membuka ruang chat...";
+    }
 
-    socket.addEventListener("open", () => {
-      socket.send(JSON.stringify({ type: "room:join", reference: cleanRef, email: cleanEmail }));
-    });
-
-    socket.addEventListener("message", event => {
-      let data;
-      try { data = JSON.parse(event.data); } catch { return; }
-
-      if (data.type === "room:state") {
-        saveLastOrder(data.order.reference, cleanEmail || data.order.email);
-        lookupForm.hidden = true;
-        orderView.hidden = false;
-        renderOrderState(data.order);
-        renderAllMessages(data.messages || []);
-      } else if (data.type === "order:updated") {
-        renderOrderState(data.order);
-      } else if (data.type === "chat:message") {
-        appendSingleMessage(data.message);
-      } else if (data.type === "error") {
-        if (orderView.hidden) {
-          setError(lookupError, data.error || "Gagal membuka pesanan.");
-        } else {
-          setError(chatError, data.error || "Gagal mengirim pesan.");
-        }
+    try {
+      // Load via HTTP REST first so Live Chat opens immediately on BOTH localhost & Vercel Serverless
+      const data = await fetchRoomViaRest(cleanRef, cleanEmail);
+      saveLastOrder(data.order.reference, cleanEmail || data.order.email);
+      lookupForm.hidden = true;
+      orderView.hidden = false;
+      renderOrderState(data.order);
+      renderAllMessages(data.messages || []);
+      startRestPolling(cleanRef, cleanEmail);
+      attachOptionalWebSocket(cleanRef, cleanEmail);
+      setTimeout(() => chatInput?.focus(), 60);
+    } catch (err) {
+      activeRef = "";
+      lookupForm.hidden = false;
+      orderView.hidden = true;
+      if (!options.silentOnMissing) {
+        setError(lookupError, err.message || "Gagal membuka pesanan. Periksa kode referensi & email.");
       }
-    });
-
-    socket.addEventListener("close", () => {
-      if (modal?.classList.contains("is-open") && activeRef && !orderView.hidden) {
-        reconnectTimer = setTimeout(() => {
-          if (modal?.classList.contains("is-open") && activeRef) {
-            connectRoom(activeRef, activeEmail);
-          }
-        }, 1800);
+    } finally {
+      if (lookupSubmit) {
+        lookupSubmit.disabled = false;
+        lookupSubmit.textContent = oldBtnText || "Buka Ruang Pesanan & Chat ↗";
       }
-    });
+    }
   }
 
   function openOrderHubFor(reference, email) {
@@ -1071,14 +1254,26 @@ if (footerConsultation) footerConsultation.addEventListener('click', () => docum
     if (last && last.reference) {
       refInput.value = last.reference;
       if (last.email) emailInput.value = last.email;
-      connectRoom(last.reference, last.email || "");
+      connectRoom(last.reference, last.email || "", { silentOnMissing: true });
     } else {
       lookupForm.hidden = false;
       orderView.hidden = true;
+      setError(lookupError, "");
     }
   }
 
   openBtn?.addEventListener("click", () => openOrderHubFor("", ""));
+
+  quickConsultBtn?.addEventListener("click", () => {
+    closeModal("orderHubModal");
+    openModal("consultationModal");
+  });
+
+  document.addEventListener("modal:closed", event => {
+    if (event.detail?.id === "orderHubModal") {
+      disconnectRealtime();
+    }
+  });
 
   lookupForm?.addEventListener("submit", event => {
     event.preventDefault();
@@ -1092,7 +1287,7 @@ if (footerConsultation) footerConsultation.addEventListener('click', () => docum
   });
 
   switchBtn?.addEventListener("click", () => {
-    disconnectWs();
+    disconnectRealtime();
     activeRef = "";
     orderView.hidden = true;
     lookupForm.hidden = false;
@@ -1118,6 +1313,7 @@ if (footerConsultation) footerConsultation.addEventListener('click', () => docum
       return;
     }
 
+    if (chatSendBtn) chatSendBtn.disabled = true;
     try {
       const res = await postJSON(`/api/orders/${encodeURIComponent(activeRef)}/chat/`, {
         message: text,
@@ -1125,37 +1321,61 @@ if (footerConsultation) footerConsultation.addEventListener('click', () => docum
       });
       if (res.message) appendSingleMessage(res.message);
     } catch (err) {
+      chatInput.value = text;
       setError(chatError, err.message || "Pesan gagal dikirim.");
+    } finally {
+      if (chatSendBtn) chatSendBtn.disabled = false;
+      chatInput?.focus();
     }
   });
 
   // Handle homepage query parameters after payment redirect or dashboard chat link
   const params = new URLSearchParams(window.location.search);
-  const paymentState = params.get("payment");
+  const paymentState = (params.get("payment") || "").trim().toLowerCase();
   const returnedOrderId = (params.get("order_id") || "").trim().toUpperCase();
+  const txStatus = (params.get("transaction_status") || "").trim().toLowerCase();
   const deepChatRef = (params.get("order_chat") || "").trim().toUpperCase();
 
   if (paymentState && returnedOrderId && banner) {
     saveLastOrder(returnedOrderId, "");
     banner.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
 
-    if (paymentState === "success") {
+    const isSettledFromQuery =
+      paymentState === "success" ||
+      txStatus === "settlement" ||
+      txStatus === "capture";
+
+    if (isSettledFromQuery) {
       bannerEyebrow.textContent = "PEMBAYARAN BERHASIL";
       bannerTitle.textContent = "Pembayaran diterima! Kamu kembali di halaman utama.";
       bannerDesc.textContent = `Kode pesanan ${returnedOrderId}. Pantau info penyelesaian layanan dan chat tim Socialyze kapan saja.`;
-    } else if (paymentState === "pending") {
+      syncOrderPaymentStatus(returnedOrderId);
+    } else if (paymentState === "pending" || txStatus === "pending") {
       bannerEyebrow.textContent = "MENUNGGU PEMBAYARAN";
       bannerTitle.textContent = "Pesanan tercatat! Selesaikan pembayaran Midtrans kamu.";
       bannerDesc.textContent = `Kode pesanan ${returnedOrderId}. Status akan diperbarui otomatis dan kamu dapat menghubungi tim lewat Live Chat.`;
-    } else if (paymentState === "finish") {
-      bannerEyebrow.textContent = "KEMBALI DARI MIDTRANS";
-      bannerTitle.textContent = "Terima kasih! Pembayaran kamu sedang disinkronkan.";
-      bannerDesc.textContent = `Kode pesanan ${returnedOrderId}. Buka Info & Live Chat untuk memantau pengerjaan layananmu.`;
       syncOrderPaymentStatus(returnedOrderId).then(latest => {
         if (latest?.paymentStatus === "Lunas") {
-          bannerEyebrow.textContent = "PEMBAYARAN LUNAS";
-          bannerTitle.textContent = "Pembayaran berhasil dikonfirmasi!";
+          bannerEyebrow.textContent = "PEMBAYARAN BERHASIL";
+          bannerTitle.textContent = "Pembayaran berhasil dikonfirmasi! Kamu kembali di halaman utama.";
         }
+      });
+    } else if (paymentState === "finish") {
+      bannerEyebrow.textContent = "KEMBALI DARI MIDTRANS";
+      bannerTitle.textContent = "Terima kasih! Pembayaran kamu sedang diverifikasi.";
+      bannerDesc.textContent = `Kode pesanan ${returnedOrderId}. Buka Info & Live Chat untuk memantau pengerjaan layananmu.`;
+      const verifyFinish = async () => {
+        const latest = await syncOrderPaymentStatus(returnedOrderId);
+        if (latest?.paymentStatus === "Lunas") {
+          bannerEyebrow.textContent = "PEMBAYARAN BERHASIL";
+          bannerTitle.textContent = "Pembayaran berhasil dikonfirmasi! Kamu kembali di halaman utama.";
+          return true;
+        }
+        return false;
+      };
+      verifyFinish().then(done => {
+        if (!done) setTimeout(verifyFinish, 2500);
       });
     } else {
       bannerEyebrow.textContent = "PESANAN & PEMBAYARAN TERCATAT";

@@ -417,4 +417,225 @@ test('AppStore manages Services, Packages (with live checkout pricing), and Arti
   assert.equal(s.listArticles(false).length, 3);
 });
 
+test('AppStore manages FAQ CRUD, activation toggle, and display ordering', () => {
+  const s = new AppStore(false, false);
+  const initialCount = s.listFaqs(false).length;
+  assert.ok(initialCount >= 4);
+
+  const created = s.createFaq({
+    question: 'Apakah file desain bisa langsung diunduh di dashboard?',
+    answer: 'Ya, seluruh file hasil project tersedia pada menu Hasil Project Saya.',
+    is_active: true,
+  });
+  assert.equal(created.ok, true);
+  if (!created.ok) return;
+  assert.equal(s.listFaqs(false).length, initialCount + 1);
+
+  const lastIdx = s.listFaqs(false).findIndex((f) => f.id === created.faq.id);
+  assert.equal(lastIdx, initialCount);
+
+  // Move newly created FAQ up one position
+  assert.equal(s.moveFaq(created.faq.id, 'up'), true);
+  const movedIdx = s.listFaqs(false).findIndex((f) => f.id === created.faq.id);
+  assert.equal(movedIdx, initialCount - 1);
+
+  // Deactivate FAQ -> hidden from public listFaqs(true), still visible in admin listFaqs(false)
+  const toggled = s.toggleFaqActive(created.faq.id);
+  assert.ok(toggled);
+  assert.equal(toggled?.is_active, false);
+  assert.equal(s.listFaqs(true).some((f) => f.id === created.faq.id), false);
+  assert.equal(s.listFaqs(false).some((f) => f.id === created.faq.id), true);
+
+  // Update FAQ
+  const upd = s.updateFaq(created.faq.id, {
+    question: 'Bagaimana cara mengunduh hasil project?',
+    answer: 'Buka Dashboard Pengguna lalu pilih Hasil Project Saya.',
+    is_active: true,
+  });
+  assert.equal(upd.ok, true);
+  assert.equal(s.listFaqs(true).some((f) => f.id === created.faq.id), true);
+
+  // Delete FAQ
+  assert.ok(s.deleteFaq(created.faq.id));
+  assert.equal(s.listFaqs(false).length, initialCount);
+});
+
+test('AppStore manages Portfolio CRUD and About Us content updates', () => {
+  const s = new AppStore(false, false);
+  const initialPortfolio = s.listPortfolio(false).length;
+
+  const badImg = s.createPortfolioItem({
+    title: 'Bad Portfolio',
+    description: 'Deskripsi portofolio.',
+    category: 'branding',
+    image_url: 'javascript:alert(1)',
+  });
+  assert.equal(badImg.ok, false);
+
+  const created = s.createPortfolioItem({
+    title: 'Rebranding Kopi Nusantara',
+    description: 'Identitas visual dan kemasan baru untuk 3 cabang.',
+    category: 'branding',
+    year: '2026',
+    image_url: '/static/website/images/porto-1.jpg',
+    is_active: true,
+  });
+  assert.equal(created.ok, true);
+  if (!created.ok) return;
+  assert.equal(s.listPortfolio(true).length, initialPortfolio + 1);
+
+  const updated = s.updatePortfolioItem(created.item.id, {
+    title: 'Rebranding Kopi Nusantara 2026',
+    description: 'Identitas visual dan kemasan edisi terbaru.',
+    category: 'branding',
+    year: '2026',
+    image_url: '/static/website/images/porto-2.jpg',
+    is_active: false,
+  });
+  assert.equal(updated.ok, true);
+  assert.equal(s.listPortfolio(true).length, initialPortfolio);
+
+  assert.ok(s.deletePortfolioItem(created.item.id));
+  assert.equal(s.listPortfolio(false).length, initialPortfolio);
+
+  const aboutUpd = s.updateAboutContent({
+    eyebrow: 'TENTANG SOCIALYZE',
+    heading_line1: 'Partner Kreatif',
+    heading_emphasis: 'UMKM Indonesia',
+    description: 'Kami membantu brand bertumbuh secara konsisten lewat strategi konten dan identitas visual.',
+    cta_label: 'Mulai Konsultasi',
+    footer_tagline: 'Creative agency untuk UMKM bertumbuh.',
+  });
+  assert.equal(aboutUpd.ok, true);
+  assert.equal(s.getAboutContent().heading_line1, 'Partner Kreatif');
+  assert.equal(s.getAboutContent().heading_emphasis, 'UMKM Indonesia');
+});
+
+test('AppStore enforces strict per-user isolation on orders, deliverables, and file downloads', () => {
+  const s = new AppStore(false, false);
+  const adminClaim = s.claimInitialAdmin(
+    { username: 'admin', password: 'AdminPassword99!', password_confirm: 'AdminPassword99!' },
+    {}
+  );
+  assert.equal(adminClaim.ok, true);
+  const admin = adminClaim.ok ? adminClaim.user : null;
+
+  const regA = s.validateAndRegister({
+    username: 'client_a',
+    first_name: 'Ayu',
+    last_name: 'Pertama',
+    email: 'ayu@brand-a.id',
+    password1: 'PasswordA99!',
+    password2: 'PasswordA99!',
+  });
+  const regB = s.validateAndRegister({
+    username: 'client_b',
+    first_name: 'Bima',
+    last_name: 'Kedua',
+    email: 'bima@brand-b.id',
+    password1: 'PasswordB99!',
+    password2: 'PasswordB99!',
+  });
+  assert.ok(admin && regA.user && regB.user);
+  const userA = regA.user!;
+  const userB = regB.user!;
+
+  // Create order for User A
+  const orderRes = s.createOrder(
+    {
+      name: 'Ayu Pertama',
+      email: 'ayu@brand-a.id',
+      phone: '081211112222',
+      payment: 'Midtrans (QRIS / VA / E-Wallet)',
+      items: [{ name: 'Paket Starter Branding', price: 700000 }],
+    },
+    userA.id
+  );
+  assert.equal(orderRes.ok, true);
+  if (!orderRes.ok) return;
+
+  // Verify history recorded on creation & status change
+  assert.ok((orderRes.order.history?.length ?? 0) >= 1);
+  const statusRes = s.updateOrderStatus(orderRes.order.id, 'Sedang dikerjakan', 'Lunas', {
+    actor: 'Admin',
+  });
+  assert.equal(statusRes.ok, true);
+  assert.ok((orderRes.order.history?.length ?? 0) >= 2);
+
+  // User A sees 1 active project; User B sees 0
+  assert.equal(s.listOrdersForUser(userA).length, 1);
+  assert.equal(s.listOrdersForUser(userB).length, 0);
+  assert.equal(s.getUserProjectSummary(userA).inProgressProjects, 1);
+  assert.equal(s.getUserProjectSummary(userB).totalOrders, 0);
+
+  // Admin uploads multi-file deliverable for User A's order
+  const delivRes = s.createDeliverable({
+    orderReference: orderRes.order.reference,
+    title: 'Final Brand Identity Pack',
+    notes: 'Berisi panduan brand PDF dan logo utama resolusi tinggi.',
+    uploadedBy: 'Admin Socialyze',
+    files: [
+      {
+        original_name: 'brand-guide.pdf',
+        stored_name: '11111111-1111-1111-1111-111111111111.pdf',
+        mime_type: 'application/pdf',
+        size_bytes: 204800,
+      },
+      {
+        original_name: 'logo-final.png',
+        stored_name: '22222222-2222-2222-2222-222222222222.png',
+        mime_type: 'image/png',
+        size_bytes: 51200,
+      },
+    ],
+  });
+  assert.equal(delivRes.ok, true);
+  if (!delivRes.ok) return;
+
+  const firstFileId = delivRes.deliverable.files[0].id;
+  const secondFileId = delivRes.deliverable.files[1].id;
+
+  // Strict per-user visibility & download authorization
+  assert.equal(s.listDeliverablesForUser(userA).length, 1);
+  assert.equal(s.listDeliverablesForUser(userB).length, 0);
+
+  assert.deepEqual(s.canUserDownloadDeliverableFile(firstFileId, null), {
+    allowed: false,
+    reason: 'unauthenticated',
+  });
+  assert.deepEqual(s.canUserDownloadDeliverableFile(firstFileId, userB), {
+    allowed: false,
+    reason: 'forbidden',
+  });
+  assert.equal(s.canUserDownloadDeliverableFile(firstFileId, userA).allowed, true);
+  assert.equal(s.canUserDownloadDeliverableFile(firstFileId, admin).allowed, true);
+
+  // Replace file and delete file operations
+  const replaced = s.replaceDeliverableFile(delivRes.deliverable.id, firstFileId, {
+    original_name: 'brand-guide-v2.pdf',
+    stored_name: '33333333-3333-3333-3333-333333333333.pdf',
+    mime_type: 'application/pdf',
+    size_bytes: 300000,
+  });
+  assert.equal(replaced.ok, true);
+  if (replaced.ok) {
+    assert.equal(replaced.oldStoredName, '11111111-1111-1111-1111-111111111111.pdf');
+    assert.equal(replaced.file.original_name, 'brand-guide-v2.pdf');
+  }
+
+  const deletedFile = s.deleteDeliverableFile(delivRes.deliverable.id, secondFileId);
+  assert.equal(deletedFile.ok, true);
+  assert.equal(s.getDeliverableById(delivRes.deliverable.id)?.files.length, 1);
+
+  // Re-link order to User B -> ownership transfers cleanly
+  const relink = s.linkOrderToCustomer(orderRes.order.id, userB.id, 'Admin');
+  assert.equal(relink.ok, true);
+  assert.equal(s.canUserDownloadDeliverableFile(firstFileId, userB).allowed, true);
+  assert.deepEqual(s.canUserDownloadDeliverableFile(firstFileId, userA), {
+    allowed: false,
+    reason: 'forbidden',
+  });
+});
+
+
 

@@ -10,6 +10,10 @@ import type {
   ServiceRecord,
   PackageRecord,
   ArticleRecord,
+  FaqRecord,
+  PortfolioRecord,
+  AboutContentRecord,
+  DeliverableRecord,
 } from './store.js';
 
 export interface PersistedSnapshot {
@@ -20,6 +24,10 @@ export interface PersistedSnapshot {
   services?: ServiceRecord[];
   packages?: PackageRecord[];
   articles?: ArticleRecord[];
+  faqs?: FaqRecord[];
+  portfolio?: PortfolioRecord[];
+  about?: AboutContentRecord;
+  deliverables?: DeliverableRecord[];
   nextOrderId: number;
   nextMessageId: number;
   nextConsultationId: number;
@@ -27,6 +35,9 @@ export interface PersistedSnapshot {
   nextServiceId?: number;
   nextPackageId?: number;
   nextArticleId?: number;
+  nextFaqId?: number;
+  nextPortfolioId?: number;
+  nextDeliverableId?: number;
 }
 
 const DATA_DIR =
@@ -611,10 +622,14 @@ export class MySqlSyncLayer {
         ...raw,
         orders: (raw.orders ?? []).map((o) => ({
           ...o,
+          user_id: typeof o.user_id === 'number' ? o.user_id : null,
           payment_status: o.payment_status ?? 'Menunggu Pembayaran',
           completion_note: o.completion_note ?? '',
           deliverable_url: o.deliverable_url ?? '',
           completed_at: o.completed_at ? new Date(o.completed_at) : null,
+          history: Array.isArray(o.history)
+            ? o.history.map((h) => ({ ...h, created_at: new Date(h.created_at) }))
+            : [],
           created_at: new Date(o.created_at),
         })),
         messages: (raw.messages ?? []).map((m) => ({
@@ -646,6 +661,38 @@ export class MySqlSyncLayer {
           ? raw.articles.map((a) => ({
               ...a,
               created_at: new Date(a.created_at),
+            }))
+          : undefined,
+        faqs: raw.faqs
+          ? raw.faqs.map((f) => ({
+              ...f,
+              created_at: new Date(f.created_at),
+              updated_at: new Date(f.updated_at || f.created_at),
+            }))
+          : undefined,
+        portfolio: raw.portfolio
+          ? raw.portfolio.map((p) => ({
+              ...p,
+              created_at: new Date(p.created_at),
+            }))
+          : undefined,
+        about: raw.about
+          ? {
+              ...raw.about,
+              updated_at: new Date(raw.about.updated_at),
+            }
+          : undefined,
+        deliverables: raw.deliverables
+          ? raw.deliverables.map((d) => ({
+              ...d,
+              created_at: new Date(d.created_at),
+              updated_at: new Date(d.updated_at || d.created_at),
+              files: Array.isArray(d.files)
+                ? d.files.map((file) => ({
+                    ...file,
+                    uploaded_at: new Date(file.uploaded_at),
+                  }))
+                : [],
             }))
           : undefined,
       };

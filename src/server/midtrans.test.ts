@@ -235,3 +235,39 @@ test('buildMidtransRequestHeaders attaches X-Append-Notification for public HTTP
   });
   assert.equal(localHeaders['X-Append-Notification'], undefined);
 });
+
+test('getMidtransConfig uses live requestOrigin when valid and buildMidtransSnapPayload attaches QRIS enabled_payments and callbacks', () => {
+  const cfg = getMidtransConfig(
+    {
+      MIDTRANS_SERVER_KEY: 'SB-Mid-server-sbx1234',
+      MIDTRANS_CLIENT_KEY: 'SB-Mid-client-sbx5678',
+      APP_URL: 'http://localhost:3000',
+    },
+    'https://socialyze-creative-agency.vercel.app'
+  );
+  assert.equal(cfg.appUrl, 'https://socialyze-creative-agency.vercel.app');
+
+  const sampleOrder: OrderRecord = {
+    id: 3,
+    reference: 'SOC-QRIS9999',
+    name: 'Nadia Kusuma',
+    email: 'nadia@brand.id',
+    phone: '081299998888',
+    notes: '',
+    payment_method: 'Midtrans (QRIS / VA / E-Wallet)',
+    payment_status: 'Menunggu Pembayaran',
+    items: [{ name: 'Paket Silver Sosial Media', price: 1600000 }],
+    total: 1600000,
+    status: 'Menunggu konfirmasi',
+    created_at: new Date(),
+  };
+
+  const payload = buildMidtransSnapPayload(sampleOrder, cfg.appUrl, ['gopay']);
+  assert.deepEqual(payload.enabled_payments, ['gopay']);
+  assert.equal(
+    payload.callbacks.finish,
+    'https://socialyze-creative-agency.vercel.app/?payment=finish&order_id=SOC-QRIS9999'
+  );
+  assert.equal(payload.gopay.enable_callback, true);
+  assert.equal(payload.gopay.callback_url, payload.callbacks.finish);
+});

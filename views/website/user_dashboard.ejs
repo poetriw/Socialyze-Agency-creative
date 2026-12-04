@@ -1,72 +1,1972 @@
-<%- include('auth_header') %>
-<p class="eyebrow">USER AREA</p>
-<h1>Dashboard Pengguna</h1>
-<p>Halo, <strong><%= getFullName(currentUser) %></strong>. Dari halaman ini kamu bisa memperbarui profil dan melihat pesanan yang menggunakan email akunmu.</p>
-<h2>Perbarui profil pengguna</h2>
-<form method="post">
-  <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof page_title !== 'undefined' ? page_title : 'Dashboard Pengguna — SOCIALYZE' %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --soc-maroon: #6b0b0d;
+      --soc-dark-maroon: #430709;
+      --soc-light-green: #d5de85;
+      --soc-cream: #fff8ca;
+      --soc-paper: #f7f0d2;
+      --soc-dark-brown: #291b14;
+      --soc-muted: rgba(41, 27, 20, 0.68);
+      --soc-border: rgba(41, 27, 20, 0.14);
+      --soc-border-strong: rgba(67, 7, 9, 0.24);
+      --soc-surface: #fff8ca;
+      --soc-surface-soft: #fcf6d8;
+      --soc-radius: 16px;
+      --soc-radius-sm: 10px;
+    }
 
-  <label for="id_first_name">Nama depan</label>
-  <input id="id_first_name" name="first_name" type="text" maxlength="150" value="<%= values.first_name %>">
-  <% errors.first_name.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
 
-  <label for="id_last_name">Nama belakang</label>
-  <input id="id_last_name" name="last_name" type="text" maxlength="150" value="<%= values.last_name %>">
-  <% errors.last_name.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+    html {
+      scroll-behavior: smooth;
+    }
 
-  <label for="id_email">Email</label>
-  <input id="id_email" name="email" type="email" value="<%= values.email %>">
-  <% errors.email.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+    body.usr-page {
+      margin: 0;
+      background: var(--soc-paper);
+      color: var(--soc-dark-brown);
+      font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
 
-  <label for="id_phone">Nomor telepon / WhatsApp</label>
-  <input id="id_phone" name="phone" type="text" maxlength="40" value="<%= values.phone %>">
-  <% errors.phone.forEach(function(err) { %><div class="field-errors"><%= err %></div><% }) %>
+    .mono {
+      font-family: 'DM Mono', monospace;
+    }
 
-  <div class="auth-actions">
-    <button type="submit">Simpan perubahan profil</button>
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Layout Shell */
+    .usr-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+    }
+
+    /* Sidebar */
+    .usr-sidebar {
+      background: var(--soc-dark-maroon);
+      color: var(--soc-cream);
+      padding: 26px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      border-right: 1px solid rgba(255, 248, 202, 0.12);
+      z-index: 40;
+    }
+
+    .usr-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--soc-cream);
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 248, 202, 0.14);
+    }
+
+    .usr-brand img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .usr-brand strong {
+      display: block;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .usr-brand small {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      color: var(--soc-light-green);
+      margin-top: 3px;
+    }
+
+    .usr-nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .usr-nav-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      color: rgba(255, 248, 202, 0.56);
+      padding: 0 12px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .usr-nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: var(--soc-radius-sm);
+      color: rgba(255, 248, 202, 0.86);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .usr-nav-link:hover {
+      background: rgba(255, 248, 202, 0.09);
+      color: var(--soc-cream);
+    }
+
+    .usr-nav-link.active {
+      background: rgba(213, 222, 133, 0.16);
+      color: var(--soc-cream);
+      font-weight: 600;
+    }
+
+    .usr-nav-link.featured {
+      border: 1px solid rgba(213, 222, 133, 0.28);
+      background: rgba(213, 222, 133, 0.09);
+    }
+
+    .usr-nav-link.featured.active,
+    .usr-nav-link.featured:hover {
+      background: var(--soc-light-green);
+      color: var(--soc-dark-maroon);
+      border-color: var(--soc-light-green);
+    }
+
+    .usr-nav-link.featured.active .usr-nav-count,
+    .usr-nav-link.featured:hover .usr-nav-count {
+      background: var(--soc-dark-maroon);
+      color: var(--soc-light-green);
+    }
+
+    .usr-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .usr-nav-icon {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      opacity: 0.9;
+    }
+
+    .usr-nav-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      background: rgba(255, 248, 202, 0.14);
+      color: var(--soc-light-green);
+      padding: 2px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .usr-sidebar-footer {
+      margin-top: auto;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 248, 202, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .usr-mini-profile {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 11px;
+      border-radius: 12px;
+      background: rgba(255, 248, 202, 0.07);
+      border: 1px solid rgba(255, 248, 202, 0.1);
+    }
+
+    .usr-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--soc-light-green);
+      color: var(--soc-dark-maroon);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .usr-mini-meta {
+      min-width: 0;
+    }
+
+    .usr-mini-meta strong {
+      display: block;
+      font-size: 13px;
+      color: var(--soc-cream);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .usr-mini-meta span {
+      display: block;
+      font-size: 11px;
+      color: rgba(255, 248, 202, 0.68);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .usr-logout-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: var(--soc-radius-sm);
+      border: 1px solid rgba(255, 248, 202, 0.24);
+      background: transparent;
+      color: var(--soc-cream);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .usr-logout-btn:hover {
+      background: rgba(255, 248, 202, 0.12);
+      border-color: rgba(255, 248, 202, 0.42);
+    }
+
+    /* Mobile Header */
+    .usr-mobile-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background: var(--soc-dark-maroon);
+      color: var(--soc-cream);
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      border-bottom: 1px solid rgba(255, 248, 202, 0.14);
+    }
+
+    .usr-mobile-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--soc-cream);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      font-size: 14px;
+    }
+
+    .usr-mobile-brand img {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+    }
+
+    .usr-menu-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(213, 222, 133, 0.16);
+      border: 1px solid rgba(213, 222, 133, 0.34);
+      color: var(--soc-cream);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .usr-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(41, 27, 20, 0.56);
+      z-index: 38;
+    }
+
+    /* Main Workspace */
+    .usr-main {
+      padding: 32px 40px 64px;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    /* Top Header */
+    .usr-topbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--soc-border);
+      flex-wrap: wrap;
+    }
+
+    .usr-eyebrow {
+      margin: 0 0 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--soc-maroon);
+      text-transform: uppercase;
+    }
+
+    .usr-title {
+      margin: 0;
+      font-size: clamp(26px, 2.8vw, 34px);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      color: var(--soc-dark-maroon);
+      font-weight: 700;
+    }
+
+    .usr-subtitle {
+      margin: 8px 0 0;
+      font-size: 14px;
+      color: var(--soc-muted);
+      max-width: 60ch;
+    }
+
+    .usr-topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 10px;
+      background: var(--soc-maroon);
+      color: var(--soc-cream);
+      border: 1px solid var(--soc-maroon);
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.14s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--soc-dark-maroon);
+      border-color: var(--soc-dark-maroon);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--soc-cream);
+      color: var(--soc-dark-maroon);
+      border: 1px solid var(--soc-border-strong);
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--soc-light-green);
+      border-color: var(--soc-dark-maroon);
+    }
+
+    .btn-lime {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 9px;
+      background: var(--soc-light-green);
+      color: var(--soc-dark-maroon);
+      border: 1px solid rgba(67, 7, 9, 0.22);
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter 0.16s ease, transform 0.14s ease;
+    }
+
+    .btn-lime:hover {
+      filter: brightness(0.95);
+      transform: translateY(-1px);
+    }
+
+    /* Flash Alert */
+    .usr-alerts {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .usr-alert {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: var(--soc-light-green);
+      color: var(--soc-dark-maroon);
+      border: 1px solid rgba(67, 7, 9, 0.2);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .usr-alert-close {
+      background: transparent;
+      border: none;
+      color: var(--soc-dark-maroon);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .usr-alert-close:hover {
+      background: rgba(67, 7, 9, 0.1);
+    }
+
+    /* KPI Strip */
+    .usr-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .usr-kpi-card {
+      background: var(--soc-cream);
+      border: 1px solid var(--soc-border);
+      border-radius: var(--soc-radius);
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    .usr-kpi-card.is-maroon {
+      background: var(--soc-maroon);
+      color: var(--soc-cream);
+      border-color: var(--soc-dark-maroon);
+    }
+
+    .usr-kpi-card.is-lime {
+      background: var(--soc-light-green);
+      color: var(--soc-dark-maroon);
+      border-color: rgba(67, 7, 9, 0.22);
+    }
+
+    .usr-kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .usr-kpi-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--soc-muted);
+    }
+
+    .usr-kpi-card.is-maroon .usr-kpi-label {
+      color: rgba(255, 248, 202, 0.78);
+    }
+
+    .usr-kpi-card.is-lime .usr-kpi-label {
+      color: rgba(67, 7, 9, 0.78);
+    }
+
+    .usr-kpi-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: rgba(107, 11, 13, 0.09);
+      color: var(--soc-maroon);
+    }
+
+    .usr-kpi-card.is-maroon .usr-kpi-icon {
+      background: rgba(213, 222, 133, 0.18);
+      color: var(--soc-light-green);
+    }
+
+    .usr-kpi-card.is-lime .usr-kpi-icon {
+      background: rgba(67, 7, 9, 0.12);
+      color: var(--soc-dark-maroon);
+    }
+
+    .usr-kpi-value {
+      font-size: 40px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--soc-dark-maroon);
+    }
+
+    .usr-kpi-card.is-maroon .usr-kpi-value {
+      color: var(--soc-cream);
+    }
+
+    .usr-kpi-note {
+      margin: 0;
+      font-size: 13px;
+      color: var(--soc-muted);
+    }
+
+    .usr-kpi-card.is-maroon .usr-kpi-note {
+      color: rgba(255, 248, 202, 0.78);
+    }
+
+    .usr-kpi-card.is-lime .usr-kpi-note {
+      color: rgba(67, 7, 9, 0.8);
+    }
+
+    /* Section Panels */
+    .usr-section {
+      scroll-margin-top: 28px;
+      background: var(--soc-cream);
+      border: 1px solid var(--soc-border);
+      border-radius: var(--soc-radius);
+      overflow: hidden;
+    }
+
+    .usr-section-head {
+      padding: 22px 26px;
+      border-bottom: 1px solid var(--soc-border);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .usr-section-head.is-dark {
+      background: var(--soc-dark-maroon);
+      color: var(--soc-cream);
+      border-bottom-color: rgba(255, 248, 202, 0.14);
+    }
+
+    .usr-section-head.is-dark .usr-sec-eyebrow {
+      color: var(--soc-light-green);
+    }
+
+    .usr-section-head.is-dark h2 {
+      color: var(--soc-cream);
+    }
+
+    .usr-section-head.is-dark p {
+      color: rgba(255, 248, 202, 0.78);
+    }
+
+    .usr-sec-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--soc-maroon);
+      margin: 0 0 5px;
+    }
+
+    .usr-section-head h2 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--soc-dark-maroon);
+    }
+
+    .usr-section-head p {
+      margin: 5px 0 0;
+      font-size: 13.5px;
+      color: var(--soc-muted);
+    }
+
+    .usr-section-body {
+      padding: 24px 26px;
+    }
+
+    /* Deliverables Showcase */
+    .deliv-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .deliv-card {
+      background: var(--soc-paper);
+      border: 1px solid var(--soc-border-strong);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .deliv-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .deliv-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .deliv-ref {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--soc-cream);
+      background: var(--soc-maroon);
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .deliv-pkg-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--soc-dark-maroon);
+    }
+
+    .deliv-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--soc-dark-maroon);
+      letter-spacing: -0.015em;
+    }
+
+    .deliv-date-block {
+      text-align: right;
+      font-size: 12px;
+      color: var(--soc-muted);
+      flex-shrink: 0;
+    }
+
+    .deliv-date-block strong {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--soc-dark-maroon);
+    }
+
+    .deliv-notes {
+      margin: 0;
+      padding: 13px 16px;
+      border-radius: 10px;
+      background: var(--soc-cream);
+      border: 1px solid var(--soc-border);
+      font-size: 14px;
+      color: var(--soc-dark-brown);
+      white-space: pre-line;
+    }
+
+    .deliv-files-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--soc-maroon);
+      margin-bottom: 8px;
+    }
+
+    .deliv-file-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 12px;
+    }
+
+    .deliv-file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 11px;
+      background: var(--soc-cream);
+      border: 1px solid var(--soc-border);
+      transition: border-color 0.15s ease;
+    }
+
+    .deliv-file-item:hover {
+      border-color: var(--soc-maroon);
+    }
+
+    .deliv-file-info {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .file-ext-tag {
+      width: 42px;
+      height: 42px;
+      border-radius: 9px;
+      background: var(--soc-dark-maroon);
+      color: var(--soc-light-green);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      letter-spacing: 0.04em;
+    }
+
+    .file-ext-tag.cat-image {
+      background: var(--soc-maroon);
+      color: var(--soc-cream);
+    }
+
+    .file-ext-tag.cat-video {
+      background: var(--soc-dark-brown);
+      color: var(--soc-light-green);
+    }
+
+    .file-ext-tag.cat-pdf {
+      background: var(--soc-maroon);
+      color: var(--soc-light-green);
+    }
+
+    .deliv-file-text {
+      min-width: 0;
+    }
+
+    .deliv-file-name {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--soc-dark-brown);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .deliv-file-meta {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--soc-muted);
+      margin-top: 2px;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      background: var(--soc-maroon);
+      color: var(--soc-cream);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .btn-download:hover {
+      background: var(--soc-dark-maroon);
+    }
+
+    /* Empty State (Processing Notice) */
+    .usr-empty-state {
+      background: var(--soc-paper);
+      border: 1px dashed var(--soc-border-strong);
+      border-radius: 14px;
+      padding: 36px 26px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .usr-empty-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: var(--soc-dark-maroon);
+      color: var(--soc-light-green);
+      display: grid;
+      place-items: center;
+      margin-bottom: 4px;
+    }
+
+    .usr-empty-state h3 {
+      margin: 0;
+      font-size: 19px;
+      color: var(--soc-dark-maroon);
+      font-weight: 700;
+    }
+
+    .usr-empty-state p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--soc-muted);
+      max-width: 52ch;
+    }
+
+    .usr-empty-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    /* Order Filter Bar */
+    .usr-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .usr-filter-btn {
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--soc-border-strong);
+      background: var(--soc-paper);
+      color: var(--soc-dark-brown);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .usr-filter-btn:hover {
+      border-color: var(--soc-maroon);
+    }
+
+    .usr-filter-btn.active {
+      background: var(--soc-dark-maroon);
+      color: var(--soc-cream);
+      border-color: var(--soc-dark-maroon);
+    }
+
+    /* Orders List */
+    .order-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .order-card {
+      background: var(--soc-paper);
+      border: 1px solid var(--soc-border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .order-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--soc-border);
+    }
+
+    .order-ref-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .order-ref {
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--soc-dark-maroon);
+    }
+
+    .order-date {
+      font-size: 12.5px;
+      color: var(--soc-muted);
+    }
+
+    .order-status-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .status-chip .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .status-paid {
+      background: var(--soc-light-green);
+      color: var(--soc-dark-maroon);
+      border-color: rgba(67, 7, 9, 0.22);
+    }
+
+    .status-unpaid {
+      background: var(--soc-cream);
+      color: var(--soc-maroon);
+      border-color: rgba(107, 11, 13, 0.28);
+    }
+
+    .status-work-done {
+      background: var(--soc-dark-maroon);
+      color: var(--soc-light-green);
+    }
+
+    .status-work-active {
+      background: var(--soc-maroon);
+      color: var(--soc-cream);
+    }
+
+    .status-work-cancelled {
+      background: rgba(41, 27, 20, 0.12);
+      color: var(--soc-dark-brown);
+    }
+
+    .order-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .order-items-box {
+      background: var(--soc-cream);
+      border: 1px solid var(--soc-border);
+      border-radius: 10px;
+      padding: 13px 15px;
+    }
+
+    .order-box-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--soc-maroon);
+      margin: 0 0 8px;
+    }
+
+    .order-item-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .order-item-list li {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13.5px;
+      color: var(--soc-dark-brown);
+    }
+
+    .order-item-total {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--soc-border-strong);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--soc-dark-maroon);
+    }
+
+    .order-meta-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .order-meta-kv {
+      display: grid;
+      grid-template-columns: 125px minmax(0, 1fr);
+      gap: 6px 10px;
+      font-size: 13px;
+    }
+
+    .order-meta-kv dt {
+      color: var(--soc-muted);
+      margin: 0;
+    }
+
+    .order-meta-kv dd {
+      margin: 0;
+      font-weight: 600;
+      color: var(--soc-dark-brown);
+      word-break: break-word;
+    }
+
+    .order-completion-note {
+      padding: 10px 13px;
+      border-radius: 9px;
+      background: rgba(213, 222, 133, 0.34);
+      border: 1px solid rgba(67, 7, 9, 0.18);
+      font-size: 13px;
+      color: var(--soc-dark-maroon);
+    }
+
+    .order-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--soc-border);
+    }
+
+    .order-progress-note {
+      font-size: 12.5px;
+      color: var(--soc-muted);
+    }
+
+    .order-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Profile Section */
+    .profile-layout {
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .profile-id-card {
+      background: var(--soc-dark-maroon);
+      color: var(--soc-cream);
+      border-radius: 14px;
+      padding: 24px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .profile-id-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .profile-avatar-lg {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: var(--soc-light-green);
+      color: var(--soc-dark-maroon);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .profile-id-head h3 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--soc-cream);
+      line-height: 1.2;
+    }
+
+    .profile-id-head span {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--soc-light-green);
+      margin-top: 3px;
+    }
+
+    .profile-details-list {
+      margin: 0;
+      padding: 16px 0 0;
+      border-top: 1px solid rgba(255, 248, 202, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .profile-detail-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .profile-detail-row dt {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 248, 202, 0.62);
+    }
+
+    .profile-detail-row dd {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--soc-cream);
+      word-break: break-word;
+    }
+
+    .profile-form-card {
+      background: var(--soc-paper);
+      border: 1px solid var(--soc-border);
+      border-radius: 14px;
+      padding: 22px 24px;
+    }
+
+    .profile-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--soc-dark-maroon);
+    }
+
+    .form-field input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--soc-border-strong);
+      background: var(--soc-cream);
+      color: var(--soc-dark-brown);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-field input:focus {
+      border-color: var(--soc-maroon);
+      box-shadow: 0 0 0 3px rgba(107, 11, 13, 0.12);
+    }
+
+    .field-error {
+      font-size: 12px;
+      color: var(--soc-maroon);
+      font-weight: 600;
+    }
+
+    .profile-form-actions {
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .profile-privacy-note {
+      font-size: 12px;
+      color: var(--soc-muted);
+    }
+
+    /* Responsive */
+    @media (max-width: 1080px) {
+      .usr-main {
+        padding: 26px 24px 56px;
+      }
+      .profile-layout {
+        grid-template-columns: 1fr;
+      }
+      .order-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 880px) {
+      body.usr-page {
+        overflow-x: hidden;
+      }
+      .usr-shell {
+        grid-template-columns: 1fr;
+      }
+      .usr-mobile-bar {
+        display: flex;
+      }
+      .usr-sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 280px;
+        display: none;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      body.usr-nav-open .usr-sidebar {
+        display: flex;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      body.usr-nav-open .usr-backdrop {
+        display: block;
+      }
+      .deliv-file-list {
+        grid-template-columns: 1fr;
+      }
+      .usr-kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .profile-form-grid {
+        grid-template-columns: 1fr;
+      }
+      .usr-main {
+        padding: 20px 14px 48px;
+        min-width: 0;
+        overflow-x: hidden;
+      }
+      .usr-section-head,
+      .usr-section-body {
+        padding: 16px 14px;
+      }
+      .deliv-card,
+      .order-card,
+      .profile-form-card {
+        padding: 15px 14px;
+      }
+      .deliv-file-item {
+        flex-wrap: wrap;
+      }
+      .order-meta-kv {
+        grid-template-columns: 104px minmax(0, 1fr);
+      }
+      .deliv-date-block {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body class="usr-page">
+  <%
+    const displayName = getFullName(currentUser);
+    const initials = displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(function(part) { return part.charAt(0).toUpperCase(); })
+      .join('') || 'CL';
+    const userOrders = Array.isArray(orders) ? orders : [];
+    const userDeliverables = Array.isArray(deliverables) ? deliverables : [];
+    const delivCountByRef = {};
+    userDeliverables.forEach(function(item) {
+      const key = String(item.order_reference || '').toUpperCase();
+      delivCountByRef[key] = (delivCountByRef[key] || 0) + 1;
+    });
+    const safeSummary = summary || {
+      totalOrders: userOrders.length,
+      inProgressProjects: 0,
+      completedProjects: 0,
+      deliverableCount: userDeliverables.length,
+    };
+  %>
+
+  <!-- Mobile Top Header -->
+  <div class="usr-mobile-bar">
+    <a class="usr-mobile-brand" href="/">
+      <img src="/static/website/images/logo.png" alt="Socialyze">
+      <span>SOCIALYZE</span>
+    </a>
+    <button type="button" class="usr-menu-toggle" id="usrMenuToggle" aria-expanded="false" aria-controls="usrSidebar">
+      Menu
+    </button>
   </div>
-</form>
+  <div class="usr-backdrop" id="usrBackdrop"></div>
 
-<h2 style="margin-top:32px">Riwayat pesanan</h2>
-<% if (orders && orders.length) { %>
-  <div class="auth-table-wrap">
-    <table class="auth-table">
-      <thead>
-        <tr>
-          <th>Referensi</th>
-          <th>Tanggal</th>
-          <th>Total</th>
-          <th>Pembayaran</th>
-          <th>Status</th>
-          <th>Info &amp; Live Chat</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% orders.forEach(function(order) { %>
-          <tr>
-            <td><%= order.reference %></td>
-            <td><%= formatDateShort(order.created_at) %></td>
-            <td><%= formatRupiah(order.total) %></td>
-            <td><%= order.payment_status %></td>
-            <td>
-              <%= order.status %>
-              <% if (order.status === 'Selesai') { %>
-                <br><small style="color:#430709;font-weight:600">Hasil siap dilihat</small>
-              <% } %>
-            </td>
-            <td>
-              <a href="/?order_chat=<%= encodeURIComponent(order.reference) %>" style="font-weight:600;color:#6b0b0d;text-decoration:underline">Buka Info &amp; Chat ↗</a>
-            </td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
+  <div class="usr-shell">
+    <!-- Left Sidebar -->
+    <aside class="usr-sidebar" id="usrSidebar" aria-label="Navigasi Dashboard Pengguna">
+      <a class="usr-brand" href="/">
+        <img src="/static/website/images/logo.png" alt="Logo Socialyze">
+        <div>
+          <strong>SOCIALYZE</strong>
+          <small>CLIENT PORTAL</small>
+        </div>
+      </a>
+
+      <nav class="usr-nav-group" aria-label="Menu Utama">
+        <span class="usr-nav-label">Workspace</span>
+
+        <a class="usr-nav-link active" href="#ringkasan" data-nav-target="ringkasan">
+          <span class="usr-nav-left">
+            <svg class="usr-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>Ringkasan</span>
+          </span>
+        </a>
+
+        <a class="usr-nav-link featured" href="#hasil-project" data-nav-target="hasil-project">
+          <span class="usr-nav-left">
+            <svg class="usr-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <path d="M12 18v-6"></path>
+              <path d="m9 15 3 3 3-3"></path>
+            </svg>
+            <span>Hasil Project Saya</span>
+          </span>
+          <span class="usr-nav-count"><%= userDeliverables.length %></span>
+        </a>
+
+        <a class="usr-nav-link" href="#pesanan" data-nav-target="pesanan">
+          <span class="usr-nav-left">
+            <svg class="usr-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+            <span>Riwayat Pesanan</span>
+          </span>
+          <span class="usr-nav-count"><%= userOrders.length %></span>
+        </a>
+
+        <a class="usr-nav-link" href="#profil" data-nav-target="profil">
+          <span class="usr-nav-left">
+            <svg class="usr-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span>Profil Saya</span>
+          </span>
+        </a>
+      </nav>
+
+      <nav class="usr-nav-group" aria-label="Tautan Website">
+        <span class="usr-nav-label">Layanan</span>
+        <a class="usr-nav-link" href="/#packages">
+          <span class="usr-nav-left">
+            <svg class="usr-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <span>Pesan Layanan Baru</span>
+          </span>
+        </a>
+        <a class="usr-nav-link" href="/">
+          <span class="usr-nav-left">
+            <svg class="usr-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            <span>Kembali ke Website</span>
+          </span>
+        </a>
+      </nav>
+
+      <div class="usr-sidebar-footer">
+        <div class="usr-mini-profile">
+          <div class="usr-avatar" aria-hidden="true"><%= initials %></div>
+          <div class="usr-mini-meta">
+            <strong><%= displayName %></strong>
+            <span><%= currentUser.email || '@' + currentUser.username %></span>
+          </div>
+        </div>
+        <form method="post" action="/logout/">
+          <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+          <button type="submit" class="usr-logout-btn">Keluar dari Akun</button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="usr-main">
+      <!-- Top Bar -->
+      <header class="usr-topbar" id="ringkasan">
+        <div>
+          <p class="usr-eyebrow">SOCIALYZE / CLIENT WORKSPACE</p>
+          <h1 class="usr-title">Halo, <%= displayName %></h1>
+          <p class="usr-subtitle">
+            Pantau perkembangan pesanan, status pembayaran, dan unduh file hasil project Anda secara aman di satu tempat.
+          </p>
+        </div>
+        <div class="usr-topbar-actions">
+          <a href="#hasil-project" class="btn-secondary">Hasil Project (<%= userDeliverables.length %>)</a>
+          <a href="/#packages" class="btn-primary">Pesan Layanan Baru &nearr;</a>
+        </div>
+      </header>
+
+      <!-- Flash Feedback -->
+      <% if (messages && messages.length) { %>
+        <div class="usr-alerts" role="status" aria-live="polite">
+          <% messages.forEach(function(msg) { %>
+            <div class="usr-alert">
+              <span><%= msg %></span>
+              <button type="button" class="usr-alert-close" aria-label="Tutup notifikasi" onclick="this.parentElement.remove()">&times;</button>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <!-- KPI Summary Cards -->
+      <section class="usr-kpi-grid" aria-label="Ringkasan Project dan Pesanan">
+        <article class="usr-kpi-card">
+          <div class="usr-kpi-top">
+            <span class="usr-kpi-label">Total Pesanan</span>
+            <span class="usr-kpi-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+            </span>
+          </div>
+          <div class="usr-kpi-value num"><%= safeSummary.totalOrders %></div>
+          <p class="usr-kpi-note">Seluruh pesanan layanan &amp; paket milik akun Anda.</p>
+        </article>
+
+        <article class="usr-kpi-card is-maroon">
+          <div class="usr-kpi-top">
+            <span class="usr-kpi-label">Sedang Dikerjakan</span>
+            <span class="usr-kpi-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </span>
+          </div>
+          <div class="usr-kpi-value num"><%= safeSummary.inProgressProjects %></div>
+          <p class="usr-kpi-note">Project aktif yang tengah ditangani tim kreatif Socialyze.</p>
+        </article>
+
+        <article class="usr-kpi-card is-lime">
+          <div class="usr-kpi-top">
+            <span class="usr-kpi-label">Project Selesai</span>
+            <span class="usr-kpi-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+            </span>
+          </div>
+          <div class="usr-kpi-value num"><%= safeSummary.completedProjects %></div>
+          <p class="usr-kpi-note"><%= userDeliverables.length %> paket hasil pekerjaan tersedia untuk diunduh.</p>
+        </article>
+      </section>
+
+      <!-- Dedicated Section: Hasil Project Saya -->
+      <section class="usr-section" id="hasil-project" aria-labelledby="heading-hasil-project">
+        <div class="usr-section-head is-dark">
+          <div>
+            <p class="usr-sec-eyebrow">DELIVERABLES &amp; ASET FINAL</p>
+            <h2 id="heading-hasil-project">Hasil Project Saya</h2>
+            <p>Daftar hasil pekerjaan resmi yang diunggah tim Socialyze khusus untuk pesanan akun Anda.</p>
+          </div>
+          <span class="mono num" style="font-size:12px;color:#d5de85;">
+            <%= userDeliverables.length %> hasil tersedia
+          </span>
+        </div>
+
+        <div class="usr-section-body">
+          <% if (userDeliverables.length) { %>
+            <div class="deliv-grid">
+              <% userDeliverables.forEach(function(deliv) { %>
+                <%
+                  const refKey = String(deliv.order_reference || '').toUpperCase();
+                  const linkedOrder = orderByRef && orderByRef[refKey] ? orderByRef[refKey] : null;
+                  const firstPkgName = linkedOrder && linkedOrder.items && linkedOrder.items.length
+                    ? linkedOrder.items.map(function(i) { return i.name; }).join(', ')
+                    : '';
+                %>
+                <article class="deliv-card" data-deliverable-ref="<%= deliv.order_reference %>">
+                  <div class="deliv-head">
+                    <div>
+                      <div class="deliv-meta-row">
+                        <span class="deliv-ref"><%= deliv.order_reference %></span>
+                        <% if (firstPkgName) { %>
+                          <span class="deliv-pkg-name"><%= firstPkgName %></span>
+                        <% } %>
+                        <% if (linkedOrder) { %>
+                          <span class="status-chip <%= linkedOrder.status === 'Selesai' ? 'status-work-done' : 'status-work-active' %>">
+                            <span class="dot" aria-hidden="true"></span>
+                            <%= linkedOrder.status %>
+                          </span>
+                        <% } %>
+                      </div>
+                      <h3 class="deliv-title"><%= deliv.title %></h3>
+                    </div>
+                    <div class="deliv-date-block">
+                      <span>Diunggah pada</span>
+                      <strong class="num"><%= formatDateTimeDMY(deliv.created_at) %></strong>
+                      <% if (deliv.uploaded_by) { %>
+                        <span>oleh <%= deliv.uploaded_by %></span>
+                      <% } %>
+                    </div>
+                  </div>
+
+                  <% if (deliv.notes) { %>
+                    <p class="deliv-notes"><%= deliv.notes %></p>
+                  <% } %>
+
+                  <div>
+                    <div class="deliv-files-label">File Hasil Pekerjaan (<%= deliv.files.length %> file)</div>
+                    <% if (deliv.files && deliv.files.length) { %>
+                      <div class="deliv-file-list">
+                        <% deliv.files.forEach(function(file) { %>
+                          <%
+                            const fileCat = getDeliverableFileCategory(file.original_name);
+                            const fileLbl = getDeliverableFileLabel(file.original_name);
+                          %>
+                          <div class="deliv-file-item">
+                            <div class="deliv-file-info">
+                              <div class="file-ext-tag cat-<%= fileCat %>" aria-hidden="true"><%= fileLbl %></div>
+                              <div class="deliv-file-text">
+                                <span class="deliv-file-name" title="<%= file.original_name %>"><%= file.original_name %></span>
+                                <span class="deliv-file-meta num">
+                                  <%= formatFileSize(file.size_bytes) %> &bull; <%= formatDateShort(file.uploaded_at || deliv.created_at) %>
+                                </span>
+                              </div>
+                            </div>
+                            <a
+                              class="btn-download"
+                              href="/api/deliverables/files/<%= encodeURIComponent(file.id) %>/download"
+                              download
+                            >
+                              Download &darr;
+                            </a>
+                          </div>
+                        <% }) %>
+                      </div>
+                    <% } else { %>
+                      <p class="order-progress-note" style="margin:0;">Belum ada file terlampir pada entri hasil ini.</p>
+                    <% } %>
+                  </div>
+                </article>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <div class="usr-empty-state" data-testid="deliverables-empty-state">
+              <div class="usr-empty-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </div>
+              <h3>Project Anda sedang diproses</h3>
+              <p>
+                Belum ada file hasil pekerjaan yang diunggah untuk akun Anda saat ini. Begitu tim Socialyze menyelesaikan tahap pengerjaan dan mengunggah file (PDF, desain, video, atau dokumen), semua hasilnya akan langsung tampil di sini dan siap diunduh.
+              </p>
+              <div class="usr-empty-actions">
+                <% if (userOrders.length) { %>
+                  <a href="#pesanan" class="btn-secondary">Lihat Status Pesanan</a>
+                  <a href="/?order_chat=<%= encodeURIComponent(userOrders[0].reference) %>" class="btn-primary">Tanya Tim via Live Chat &nearr;</a>
+                <% } else { %>
+                  <a href="/#packages" class="btn-primary">Mulai Pesan Layanan &nearr;</a>
+                <% } %>
+              </div>
+            </div>
+          <% } %>
+        </div>
+      </section>
+
+      <!-- Order History Section -->
+      <section class="usr-section" id="pesanan" aria-labelledby="heading-pesanan">
+        <div class="usr-section-head">
+          <div>
+            <p class="usr-sec-eyebrow">RIWAYAT TRANSAKSI &amp; PROGRES</p>
+            <h2 id="heading-pesanan">Riwayat Pesanan</h2>
+            <p>Detail layanan atau paket yang Anda beli beserta status pembayaran dan pengerjaan project.</p>
+          </div>
+          <% if (userOrders.length) { %>
+            <div class="usr-filter-row" role="tablist" aria-label="Filter status pesanan">
+              <button type="button" class="usr-filter-btn active" data-order-filter="all">Semua (<%= userOrders.length %>)</button>
+              <button type="button" class="usr-filter-btn" data-order-filter="active">Diproses (<%= safeSummary.inProgressProjects %>)</button>
+              <button type="button" class="usr-filter-btn" data-order-filter="done">Selesai (<%= safeSummary.completedProjects %>)</button>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="usr-section-body">
+          <% if (userOrders.length) { %>
+            <div class="order-cards" id="usrOrderList">
+              <% userOrders.forEach(function(order) { %>
+                <%
+                  const refKey = String(order.reference || '').toUpperCase();
+                  const isPaid = String(order.payment_status || '').toLowerCase() === 'lunas';
+                  const isDone = order.status === 'Selesai';
+                  const isCancelled = order.status === 'Dibatalkan';
+                  const filterGroup = isDone ? 'done' : isCancelled ? 'cancelled' : 'active';
+                  const orderDelivCount = delivCountByRef[refKey] || 0;
+                  const safeDeliverableLink =
+                    order.deliverable_url && /^https?:\/\//i.test(order.deliverable_url)
+                      ? order.deliverable_url
+                      : '';
+                %>
+                <article class="order-card" data-order-group="<%= filterGroup %>">
+                  <div class="order-card-top">
+                    <div class="order-ref-wrap">
+                      <span class="order-ref"><%= order.reference %></span>
+                      <span class="order-date num">Dipesan pada <%= formatDateTimeDMY(order.created_at) %></span>
+                    </div>
+                    <div class="order-status-group">
+                      <span class="status-chip <%= isPaid ? 'status-paid' : 'status-unpaid' %>">
+                        <span class="dot" aria-hidden="true"></span>
+                        Pembayaran: <%= order.payment_status %>
+                      </span>
+                      <span class="status-chip <%= isDone ? 'status-work-done' : isCancelled ? 'status-work-cancelled' : 'status-work-active' %>">
+                        <span class="dot" aria-hidden="true"></span>
+                        Project: <%= order.status %>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="order-grid">
+                    <div class="order-items-box">
+                      <p class="order-box-label">Layanan / Paket yang Dibeli</p>
+                      <ul class="order-item-list">
+                        <% if (order.items && order.items.length) { %>
+                          <% order.items.forEach(function(item) { %>
+                            <li>
+                              <span><%= item.name %></span>
+                              <span class="mono num"><%= formatRupiah(item.price) %></span>
+                            </li>
+                          <% }) %>
+                        <% } else { %>
+                          <li>
+                            <span>Layanan Socialyze</span>
+                            <span class="mono num"><%= formatRupiah(order.total) %></span>
+                          </li>
+                        <% } %>
+                      </ul>
+                      <div class="order-item-total">
+                        <span>Total Transaksi</span>
+                        <span class="mono num"><%= formatRupiah(order.total) %></span>
+                      </div>
+                    </div>
+
+                    <div class="order-meta-box">
+                      <dl class="order-meta-kv">
+                        <dt>Metode Bayar</dt>
+                        <dd><%= order.payment_method || 'QRIS / Transfer' %></dd>
+                        <dt>Atas Nama</dt>
+                        <dd><%= order.name %></dd>
+                        <% if (order.notes) { %>
+                          <dt>Catatan Brief</dt>
+                          <dd><%= order.notes %></dd>
+                        <% } %>
+                        <% if (order.completed_at) { %>
+                          <dt>Tanggal Selesai</dt>
+                          <dd class="num"><%= formatDateTimeDMY(order.completed_at) %></dd>
+                        <% } %>
+                      </dl>
+
+                      <% if (order.completion_note || safeDeliverableLink) { %>
+                        <div class="order-completion-note">
+                          <% if (order.completion_note) { %>
+                            <div><strong>Catatan Tim:</strong> <%= order.completion_note %></div>
+                          <% } %>
+                          <% if (safeDeliverableLink) { %>
+                            <div style="margin-top:4px;">
+                              <a href="<%= safeDeliverableLink %>" target="_blank" rel="noopener noreferrer" style="color:#430709;font-weight:700;text-decoration:underline;">
+                                Buka Tautan Eksternal Hasil &nearr;
+                              </a>
+                            </div>
+                          <% } %>
+                        </div>
+                      <% } %>
+                    </div>
+                  </div>
+
+                  <div class="order-card-foot">
+                    <span class="order-progress-note">
+                      <% if (orderDelivCount > 0) { %>
+                        <strong><%= orderDelivCount %> hasil pekerjaan</strong> sudah tersedia di menu Hasil Project Saya.
+                      <% } else if (isDone) { %>
+                        Project telah ditandai selesai oleh tim Socialyze.
+                      <% } else if (isCancelled) { %>
+                        Pesanan ini berstatus dibatalkan.
+                      <% } else { %>
+                        Project sedang diproses. File hasil akan tampil begitu selesai diunggah admin.
+                      <% } %>
+                    </span>
+                    <div class="order-actions">
+                      <% if (orderDelivCount > 0) { %>
+                        <a href="#hasil-project" class="btn-lime">Lihat Hasil (<%= orderDelivCount %>) &darr;</a>
+                      <% } %>
+                      <a href="/?order_chat=<%= encodeURIComponent(order.reference) %>" class="btn-secondary">Live Chat &nearr;</a>
+                    </div>
+                  </div>
+                </article>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <div class="usr-empty-state">
+              <div class="usr-empty-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                  <line x1="3" y1="6" x2="21" y2="6"></line>
+                  <path d="M16 10a4 4 0 0 1-8 0"></path>
+                </svg>
+              </div>
+              <h3>Belum ada riwayat pesanan</h3>
+              <p>
+                Akun Anda belum memiliki pesanan layanan atau paket yang tercatat. Jelajahi paket kreatif Socialyze untuk memulai project pertama Anda.
+              </p>
+              <div class="usr-empty-actions">
+                <a href="/#packages" class="btn-primary">Jelajahi Paket Layanan &nearr;</a>
+              </div>
+            </div>
+          <% } %>
+        </div>
+      </section>
+
+      <!-- User Profile Section -->
+      <section class="usr-section" id="profil" aria-labelledby="heading-profil">
+        <div class="usr-section-head">
+          <div>
+            <p class="usr-sec-eyebrow">AKUN &amp; IDENTITAS</p>
+            <h2 id="heading-profil">Profil Pengguna</h2>
+            <p>Pastikan email dan nomor WhatsApp selalu aktif agar pesanan dan hasil project otomatis terhubung ke akun Anda.</p>
+          </div>
+        </div>
+
+        <div class="usr-section-body">
+          <div class="profile-layout">
+            <aside class="profile-id-card" aria-label="Ringkasan Akun">
+              <div class="profile-id-head">
+                <div class="profile-avatar-lg" aria-hidden="true"><%= initials %></div>
+                <div>
+                  <h3><%= displayName %></h3>
+                  <span>@<%= currentUser.username %></span>
+                </div>
+              </div>
+              <dl class="profile-details-list">
+                <div class="profile-detail-row">
+                  <dt>Email Terdaftar</dt>
+                  <dd><%= currentUser.email || 'Belum diisi' %></dd>
+                </div>
+                <div class="profile-detail-row">
+                  <dt>Nomor WhatsApp / Telepon</dt>
+                  <dd class="num"><%= currentUser.phone || 'Belum diisi' %></dd>
+                </div>
+                <div class="profile-detail-row">
+                  <dt>Bergabung Sejak</dt>
+                  <dd class="num"><%= formatDateShort(currentUser.created_at) %></dd>
+                </div>
+                <div class="profile-detail-row">
+                  <dt>Akses Privasi</dt>
+                  <dd>Hanya pesanan &amp; file milik akun Anda</dd>
+                </div>
+              </dl>
+            </aside>
+
+            <div class="profile-form-card">
+              <form method="post" action="/my-dashboard/">
+                <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+
+                <div class="profile-form-grid">
+                  <div class="form-field">
+                    <label for="id_first_name">Nama Depan</label>
+                    <input id="id_first_name" name="first_name" type="text" maxlength="150" value="<%= values.first_name %>">
+                    <% if (errors && errors.first_name) { errors.first_name.forEach(function(err) { %>
+                      <span class="field-error"><%= err %></span>
+                    <% }); } %>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="id_last_name">Nama Belakang</label>
+                    <input id="id_last_name" name="last_name" type="text" maxlength="150" value="<%= values.last_name %>">
+                    <% if (errors && errors.last_name) { errors.last_name.forEach(function(err) { %>
+                      <span class="field-error"><%= err %></span>
+                    <% }); } %>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="id_email">Email</label>
+                    <input id="id_email" name="email" type="email" value="<%= values.email %>">
+                    <% if (errors && errors.email) { errors.email.forEach(function(err) { %>
+                      <span class="field-error"><%= err %></span>
+                    <% }); } %>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="id_phone">Nomor Telepon / WhatsApp</label>
+                    <input id="id_phone" name="phone" type="text" maxlength="40" value="<%= values.phone %>">
+                    <% if (errors && errors.phone) { errors.phone.forEach(function(err) { %>
+                      <span class="field-error"><%= err %></span>
+                    <% }); } %>
+                  </div>
+                </div>
+
+                <div class="profile-form-actions">
+                  <span class="profile-privacy-note">Perubahan profil langsung tersimpan pada akun Anda.</span>
+                  <button type="submit" class="btn-primary">Simpan Perubahan Profil</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
-<% } else { %>
-  <p>Belum ada pesanan yang terhubung dengan email akun ini.</p>
-<% } %>
 
-<div class="auth-actions">
-  <a href="/">Kembali ke website</a>
-</div>
-<%- include('auth_footer') %>
+  <script>
+    (function () {
+      const toggleBtn = document.getElementById('usrMenuToggle');
+      const backdrop = document.getElementById('usrBackdrop');
+      const navLinks = Array.from(document.querySelectorAll('.usr-nav-link[data-nav-target]'));
+
+      function setDrawer(open) {
+        document.body.classList.toggle('usr-nav-open', open);
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+          setDrawer(!document.body.classList.contains('usr-nav-open'));
+        });
+      }
+      if (backdrop) {
+        backdrop.addEventListener('click', function () {
+          setDrawer(false);
+        });
+      }
+
+      navLinks.forEach(function (link) {
+        link.addEventListener('click', function () {
+          navLinks.forEach(function (el) { el.classList.remove('active'); });
+          link.classList.add('active');
+          setDrawer(false);
+        });
+      });
+
+      // Sync active sidebar item with hash
+      function syncHashNav() {
+        const hash = (window.location.hash || '#ringkasan').replace('#', '');
+        const match = navLinks.find(function (el) { return el.getAttribute('data-nav-target') === hash; });
+        if (match) {
+          navLinks.forEach(function (el) { el.classList.remove('active'); });
+          match.classList.add('active');
+        }
+      }
+      window.addEventListener('hashchange', syncHashNav);
+      syncHashNav();
+
+      // Order filter tabs
+      const filterBtns = Array.from(document.querySelectorAll('.usr-filter-btn[data-order-filter]'));
+      const orderCards = Array.from(document.querySelectorAll('#usrOrderList .order-card'));
+      filterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const mode = btn.getAttribute('data-order-filter');
+          filterBtns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          orderCards.forEach(function (card) {
+            const grp = card.getAttribute('data-order-group');
+            card.style.display = mode === 'all' || grp === mode ? '' : 'none';
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -698,10 +698,228 @@
       background: #430709;
       flex-shrink: 0;
     }
+    /* Order History & Transaction Details */
+    .adm-history-box {
+      margin-top: 12px;
+      border: 1px solid #e6dab4;
+      border-radius: 10px;
+      background: #f8f2d8;
+      padding: 10px 14px;
+    }
+    .adm-history-box summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: #6b0b0d;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .adm-history-box summary::-webkit-details-marker { display: none; }
+    .adm-history-grid {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #e3d6ad;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .adm-history-list {
+      list-style: none;
+      margin: 6px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .adm-history-list li {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #3c2420;
+      padding-left: 10px;
+      border-left: 2px solid #c9ba8a;
+    }
+    .adm-history-list small {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: #7d5b52;
+    }
+    /* Deliverables (Hasil Layanan) Workspace */
+    .adm-deliv-selector-bar {
+      background: #fffdf0;
+      border: 1px solid #e2d6ae;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: end;
+    }
+    .adm-deliv-order-banner {
+      background: #f6efcf;
+      border: 1px solid #dfd2a5;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .adm-deliv-order-banner h3 {
+      margin: 4px 0 6px;
+      font-size: 19px;
+      color: #430709;
+    }
+    .adm-deliv-order-banner p {
+      margin: 3px 0;
+      font-size: 13px;
+      color: #5c433e;
+    }
+    .adm-deliv-quick-forms {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .adm-file-drop {
+      border: 1.5px dashed rgba(213, 222, 133, 0.55);
+      border-radius: 12px;
+      padding: 16px;
+      background: rgba(255, 248, 202, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .adm-file-drop input[type="file"] {
+      background: #fff8ca;
+      color: #430709;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font: 600 13px 'Space Grotesk', sans-serif;
+      cursor: pointer;
+    }
+    .adm-file-preview-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .adm-file-preview-chip {
+      font-family: 'DM Mono', monospace;
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(213, 222, 133, 0.2);
+      color: #fff8ca;
+      border: 1px solid rgba(213, 222, 133, 0.4);
+    }
+    .adm-file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .adm-file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #e6dab4;
+      background: #f9f4df;
+    }
+    .adm-file-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .adm-file-ext {
+      font-family: 'DM Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: #430709;
+      color: #d5de85;
+      flex-shrink: 0;
+    }
+    .adm-file-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #430709;
+      word-break: break-word;
+    }
+    .adm-file-meta {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: #7d5b52;
+    }
+    .adm-file-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .adm-btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+    .adm-btn-outline {
+      background: #ffffff;
+      color: #430709;
+      border: 1px solid #cfc093;
+    }
+    .adm-btn-outline:hover {
+      background: #430709;
+      color: #fff8ca;
+      border-color: #430709;
+    }
+    .adm-replace-form {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .adm-replace-label {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .adm-replace-label input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .adm-faq-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .adm-order-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: #430709;
+      color: #d5de85;
+    }
     @media (max-width: 1020px) {
       .adm-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .adm-cms-grid { grid-template-columns: 1fr; }
       .adm-form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .adm-deliv-selector-bar,
+      .adm-deliv-order-banner,
+      .adm-history-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 820px) {
       .adm-shell { grid-template-columns: 1fr; }
@@ -743,20 +961,24 @@
       </a>
 
       <nav class="adm-nav-group" aria-label="Navigasi admin">
-        <div class="adm-nav-label">OVERVIEW</div>
+        <div class="adm-nav-label">OPERASIONAL</div>
         <a class="adm-nav-link active" href="#overview">
           <span class="adm-nav-left"><span>▦</span><span>Ringkasan</span></span>
         </a>
         <a class="adm-nav-link" href="#orders">
-          <span class="adm-nav-left"><span>▣</span><span>Data Pesanan</span></span>
+          <span class="adm-nav-left"><span>▣</span><span>Kelola Pesanan</span></span>
           <span class="adm-count"><%= total_orders %></span>
+        </a>
+        <a class="adm-nav-link" href="#manage-deliverables">
+          <span class="adm-nav-left"><span>▤</span><span>Kelola Hasil Layanan</span></span>
+          <span class="adm-count"><%= (deliverables || []).length %></span>
         </a>
         <a class="adm-nav-link" href="#consultations">
           <span class="adm-nav-left"><span>✳</span><span>Konsultasi</span></span>
           <span class="adm-count"><%= total_consultations %></span>
         </a>
 
-        <div class="adm-nav-label" style="margin-top:14px">CONTENT &amp; CATALOG</div>
+        <div class="adm-nav-label" style="margin-top:14px">KONTEN &amp; KATALOG</div>
         <a class="adm-nav-link" href="#manage-services">
           <span class="adm-nav-left"><span>◎</span><span>Kelola Layanan</span></span>
           <span class="adm-count"><%= (services || []).length %></span>
@@ -765,12 +987,23 @@
           <span class="adm-nav-left"><span>✺</span><span>Kelola Paket</span></span>
           <span class="adm-count"><%= (packages || []).length %></span>
         </a>
+        <a class="adm-nav-link" href="#manage-portfolio">
+          <span class="adm-nav-left"><span>◈</span><span>Kelola Portofolio</span></span>
+          <span class="adm-count"><%= (portfolio || []).length %></span>
+        </a>
         <a class="adm-nav-link" href="#manage-articles">
           <span class="adm-nav-left"><span>✎</span><span>Kelola Artikel</span></span>
           <span class="adm-count"><%= (articles || []).length %></span>
         </a>
+        <a class="adm-nav-link" href="#manage-faq">
+          <span class="adm-nav-left"><span>?</span><span>Kelola FAQ</span></span>
+          <span class="adm-count"><%= (faqs || []).length %></span>
+        </a>
+        <a class="adm-nav-link" href="#manage-about">
+          <span class="adm-nav-left"><span>★</span><span>Tentang Kami</span></span>
+        </a>
 
-        <div class="adm-nav-label" style="margin-top:14px">ACCOUNT</div>
+        <div class="adm-nav-label" style="margin-top:14px">AKUN</div>
         <a class="adm-nav-link" href="/admin-profile/">
           <span class="adm-nav-left"><span>◉</span><span>Profil Admin</span></span>
         </a>
@@ -859,14 +1092,21 @@
 
               var stClass = 'adm-badge';
               if (order.status === 'Selesai') stClass += ' adm-badge-paid';
-              else if (order.status === 'Sedang ditinjau') stClass += ' adm-badge-info';
+              else if (order.status === 'Sedang ditinjau' || order.status === 'Sedang dikerjakan') stClass += ' adm-badge-info';
               else if (order.status === 'Dibatalkan') stClass += ' adm-badge-danger';
               else stClass += ' adm-badge-pending';
+
+              var orderDeliverableCount = (deliverables || []).filter(function(d) {
+                return d.order_reference.toUpperCase() === order.reference.toUpperCase();
+              }).length;
+              var linkedCustomer = (customers || []).find(function(c) {
+                return (order.user_id && c.id === order.user_id) || c.email.toLowerCase() === order.email.toLowerCase();
+              });
             %>
               <article
                 class="adm-card order-card searchable-order"
                 data-status="<%= order.status %>"
-                data-search="<%= order.reference %> <%= order.name %> <%= order.email %> <%= order.payment_method %> <%= order.payment_status %>"
+                data-search="<%= order.reference %> <%= order.name %> <%= order.email %> <%= order.phone %> <%= order.payment_method %> <%= order.payment_status %>"
               >
                 <div class="adm-card-head">
                   <div>
@@ -886,11 +1126,12 @@
                   <span>✉ <%= order.email %></span>
                   <span>☎ <%= order.phone %></span>
                   <span>▤ <%= order.payment_method %><% if (order.midtrans_payment_type) { %> (<%= order.midtrans_payment_type %>)<% } %></span>
+                  <span>◉ Akun: <%= linkedCustomer ? getFullName(linkedCustomer) + ' (@' + linkedCustomer.username + ')' : 'Tamu / Belum terdaftar' %></span>
                 </div>
 
-                <p class="adm-detail-row"><b>Paket:</b> <% if (order.items && order.items.length) { %><%= order.items.map(function(i){ return i.name; }).join(', ') %><% } else { %>-<% } %></p>
+                <p class="adm-detail-row"><b>Paket:</b> <% if (order.items && order.items.length) { %><%= order.items.map(function(i){ return i.name + ' (' + formatRupiah(i.price) + ')'; }).join(', ') %><% } else { %>-<% } %></p>
                 <% if (order.notes) { %>
-                  <p class="adm-detail-row"><b>Catatan:</b> <%= order.notes %></p>
+                  <p class="adm-detail-row"><b>Catatan Pelanggan:</b> <%= order.notes %></p>
                 <% } %>
                 <% if (order.midtrans_transaction_id) { %>
                   <p class="adm-detail-row"><b>ID Transaksi Midtrans:</b> <code><%= order.midtrans_transaction_id %></code></p>
@@ -905,11 +1146,49 @@
                   </div>
                 <% } %>
 
+                <details class="adm-history-box">
+                  <summary>
+                    <span>Detail Transaksi &amp; Riwayat Pesanan (<%= (order.history || []).length %> aktivitas · <%= orderDeliverableCount %> hasil diunggah)</span>
+                    <span>▾</span>
+                  </summary>
+                  <div class="adm-history-grid">
+                    <div>
+                      <strong style="font-size:12.5px;color:#430709">Rincian Pelanggan &amp; Transaksi</strong>
+                      <p class="adm-detail-row" style="margin-top:6px;font-size:13px">
+                        <b>ID Referensi:</b> <code><%= order.reference %></code><br>
+                        <b>Pelanggan:</b> <%= order.name %> (<%= order.email %>)<br>
+                        <b>WhatsApp:</b> <%= order.phone %><br>
+                        <b>Metode Bayar:</b> <%= order.payment_method %><% if (order.midtrans_payment_type) { %> · <%= order.midtrans_payment_type %><% } %><br>
+                        <b>Total Transaksi:</b> <%= formatRupiah(order.total) %><br>
+                        <% if (order.completed_at) { %><b>Selesai pada:</b> <%= formatDateTimeDMY(order.completed_at) %><br><% } %>
+                      </p>
+                    </div>
+                    <div>
+                      <strong style="font-size:12.5px;color:#430709">Riwayat Aktivitas Pesanan</strong>
+                      <ul class="adm-history-list">
+                        <% if (order.history && order.history.length) { %>
+                          <% order.history.forEach(function(h) { %>
+                            <li>
+                              <strong><%= h.action %></strong> — <%= h.detail %>
+                              <small><%= formatDateTimeDMY(h.created_at) %> · oleh <%= h.actor %></small>
+                            </li>
+                          <% }) %>
+                        <% } else { %>
+                          <li>
+                            <strong>Pesanan tercatat</strong> — <%= order.status %> · <%= order.payment_status %>
+                            <small><%= formatDateTimeDMY(order.created_at) %></small>
+                          </li>
+                        <% } %>
+                      </ul>
+                    </div>
+                  </div>
+                </details>
+
                 <div class="adm-actions-bar">
                   <form method="post" action="/dashboard/orders/<%= order.id %>/status/" class="adm-inline-form admin-status-form" style="flex:1">
                     <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
                     <label>
-                      Status Pesanan
+                      Status Pengerjaan
                       <select name="status" class="status-select">
                         <% ORDER_STATUS_CHOICES.forEach(function(value) { %>
                           <option value="<%= value %>" <%= order.status === value ? 'selected' : '' %>><%= value %></option>
@@ -919,7 +1198,7 @@
                     <label>
                       Status Pembayaran
                       <select name="payment_status">
-                        <% ['Menunggu Pembayaran', 'Pending', 'Lunas', 'Gagal', 'Kadaluarsa', 'Dibatalkan'].forEach(function(pv) { %>
+                        <% PAYMENT_STATUS_CHOICES.forEach(function(pv) { %>
                           <option value="<%= pv %>" <%= order.payment_status === pv ? 'selected' : '' %>><%= pv %></option>
                         <% }) %>
                       </select>
@@ -927,17 +1206,22 @@
                     <div class="adm-completion-fields">
                       <label>
                         Info / Catatan Penyelesaian untuk Klien
-                        <input type="text" name="completion_note" maxlength="1000" value="<%= order.completion_note || '' %>" placeholder="Contoh: Logo & brand guide selesai, silakan cek tautan berikut.">
+                        <input type="text" name="completion_note" maxlength="1000" value="<%= order.completion_note || '' %>" placeholder="Contoh: Logo & brand guide selesai, silakan cek hasil project.">
                       </label>
                       <label>
-                        Tautan Hasil Layanan (Drive / Figma / Canva)
+                        Tautan Eksternal Opsional (Drive / Figma / Canva)
                         <input type="url" name="deliverable_url" maxlength="500" value="<%= order.deliverable_url || '' %>" placeholder="https://drive.google.com/...">
                       </label>
                     </div>
-                    <button class="adm-btn adm-btn-lime" type="submit">Simpan</button>
+                    <button class="adm-btn adm-btn-lime" type="submit">Simpan Status</button>
                   </form>
 
                   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    <a
+                      class="adm-btn adm-btn-outline"
+                      href="/dashboard/?order=<%= encodeURIComponent(order.reference) %>#manage-deliverables"
+                    >Kelola Hasil (<%= orderDeliverableCount %>) ↗</a>
+
                     <button
                       type="button"
                       class="adm-btn adm-btn-dark open-admin-chat"
@@ -966,6 +1250,267 @@
             </div>
           <% } %>
         </div>
+      </section>
+
+      <!-- KELOLA HASIL LAYANAN (PROJECT DELIVERABLES) -->
+      <section class="adm-section" id="manage-deliverables">
+        <%
+          var activeOrder = (orders || []).find(function(o) {
+            return selectedOrderRef && o.reference.toUpperCase() === selectedOrderRef.toUpperCase();
+          }) || (orders && orders[0]) || null;
+          var activeOrderDeliverables = activeOrder
+            ? (deliverables || []).filter(function(d) {
+                return d.order_reference.toUpperCase() === activeOrder.reference.toUpperCase();
+              })
+            : [];
+        %>
+        <div class="adm-section-head">
+          <div>
+            <h2>Kelola Hasil Layanan</h2>
+            <p style="margin:4px 0 0;font-size:14px;color:#6b4e48">Unggah file hasil project pelanggan (PDF, gambar, video, dokumen, desain, ZIP), atur catatan, dan hubungkan ke akun pelanggan yang tepat.</p>
+          </div>
+          <span class="adm-badge"><%= (deliverables || []).length %> total kiriman hasil</span>
+        </div>
+
+        <% if (orders && orders.length && activeOrder) { %>
+          <div class="adm-deliv-selector-bar">
+            <label class="adm-field">
+              Pilih Pesanan yang Akan Dikelola
+              <select id="deliverableOrderSelect">
+                <% orders.forEach(function(o) {
+                  var dCount = (deliverables || []).filter(function(d) {
+                    return d.order_reference.toUpperCase() === o.reference.toUpperCase();
+                  }).length;
+                %>
+                  <option
+                    value="<%= o.reference %>"
+                    <%= activeOrder.reference === o.reference ? 'selected' : '' %>
+                  ><%= o.reference %> — <%= o.name %> (<%= o.email %>) · <%= o.status %> [<%= dCount %> hasil]</option>
+                <% }) %>
+              </select>
+            </label>
+            <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+              <button type="button" class="adm-btn adm-btn-outline" id="toggleAllDeliverablesBtn">Tampilkan Semua Pesanan (<%= (deliverables || []).length %>)</button>
+            </div>
+          </div>
+
+          <div class="adm-deliv-order-banner">
+            <div>
+              <span class="adm-card-ref"><%= activeOrder.reference %> · <%= formatDateTimeDMY(activeOrder.created_at) %></span>
+              <h3><%= activeOrder.name %></h3>
+              <p><b>Email Pesanan:</b> <%= activeOrder.email %> · <b>WhatsApp:</b> <%= activeOrder.phone %></p>
+              <p><b>Paket Dibeli:</b> <%= (activeOrder.items || []).map(function(i){ return i.name; }).join(', ') %></p>
+              <p><b>Status Pembayaran:</b> <%= activeOrder.payment_status %> · <b>Status Pengerjaan:</b> <%= activeOrder.status %></p>
+            </div>
+
+            <div class="adm-deliv-quick-forms">
+              <form method="post" action="/dashboard/orders/<%= activeOrder.id %>/link-customer/" class="adm-inline-form">
+                <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                <input type="hidden" name="redirect_to" value="/dashboard/?order=<%= encodeURIComponent(activeOrder.reference) %>#manage-deliverables">
+                <label style="flex:1">
+                  Hubungkan ke Akun Pelanggan
+                  <select name="customer_user_id" style="min-width:210px">
+                    <option value="">Otomatis berdasarkan email (<%= activeOrder.email %>)</option>
+                    <% (customers || []).forEach(function(cust) { %>
+                      <option value="<%= cust.id %>" <%= activeOrder.user_id === cust.id ? 'selected' : '' %>><%= getFullName(cust) %> — <%= cust.email %> (@<%= cust.username %>)</option>
+                    <% }) %>
+                  </select>
+                </label>
+                <button type="submit" class="adm-btn adm-btn-dark adm-btn-sm">Tautkan Akun</button>
+              </form>
+
+              <form method="post" action="/dashboard/orders/<%= activeOrder.id %>/status/" class="adm-inline-form">
+                <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                <input type="hidden" name="redirect_to" value="/dashboard/?order=<%= encodeURIComponent(activeOrder.reference) %>#manage-deliverables">
+                <input type="hidden" name="payment_status" value="<%= activeOrder.payment_status %>">
+                <label style="flex:1">
+                  Perbarui Status Pengerjaan Project
+                  <select name="status" style="min-width:210px">
+                    <% ORDER_STATUS_CHOICES.forEach(function(st) { %>
+                      <option value="<%= st %>" <%= activeOrder.status === st ? 'selected' : '' %>><%= st %></option>
+                    <% }) %>
+                  </select>
+                </label>
+                <button type="submit" class="adm-btn adm-btn-lime adm-btn-sm">Update Status</button>
+              </form>
+            </div>
+          </div>
+
+          <form
+            method="post"
+            action="/dashboard/deliverables/"
+            enctype="multipart/form-data"
+            class="adm-create-box"
+            id="uploadDeliverableForm"
+          >
+            <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+            <input type="hidden" name="order_reference" value="<%= activeOrder.reference %>">
+            <h3>+ Unggah Hasil Pekerjaan untuk <%= activeOrder.reference %></h3>
+            <p class="adm-create-sub">Mendukung upload beberapa file sekaligus: PDF, PNG/JPG/WEBP/SVG, MP4/MOV/WEBM, DOCX/XLSX/PPTX, AI/PSD/FIG, dan arsip ZIP/RAR (maks. 15 MB per file).</p>
+            <div class="adm-form-grid">
+              <label class="adm-field">
+                Judul Hasil Pekerjaan *
+                <input type="text" name="title" required maxlength="180" placeholder="Contoh: Final Logo & Brand Guidelines v2">
+              </label>
+              <label class="adm-field">
+                Sekaligus Perbarui Status Pengerjaan (opsional)
+                <select name="work_status">
+                  <option value="">Biarkan status saat ini (<%= activeOrder.status %>)</option>
+                  <% ORDER_STATUS_CHOICES.forEach(function(st) { %>
+                    <option value="<%= st %>"><%= st %></option>
+                  <% }) %>
+                </select>
+              </label>
+              <label class="adm-field adm-field-wide">
+                Catatan Hasil Pekerjaan untuk Pelanggan
+                <textarea name="notes" rows="2" maxlength="2000" placeholder="Tuliskan penjelasan file yang diunggah, panduan penggunaan, atau info revisi..."></textarea>
+              </label>
+              <div class="adm-field adm-field-wide">
+                <span>Pilih File Hasil Pekerjaan (bisa pilih lebih dari 1 file) *</span>
+                <div class="adm-file-drop">
+                  <input
+                    id="deliverableFilesInput"
+                    type="file"
+                    name="files"
+                    multiple
+                    required
+                    accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.mov,.webm,.avi,.mkv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z,.ai,.psd,.fig,.eps"
+                  >
+                  <div class="adm-file-preview-list" id="deliverableFilesPreview"></div>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:14px">
+              <button type="submit" class="adm-btn adm-btn-lime">Unggah Hasil Pekerjaan ↗</button>
+            </div>
+          </form>
+
+          <div class="adm-list" id="deliverablesList">
+            <% if (deliverables && deliverables.length) { %>
+              <% deliverables.forEach(function(del) {
+                var isForActive = del.order_reference.toUpperCase() === activeOrder.reference.toUpperCase();
+              %>
+                <article
+                  class="adm-card deliverable-card"
+                  data-deliv-order="<%= del.order_reference.toUpperCase() %>"
+                  <%= isForActive ? '' : 'hidden' %>
+                >
+                  <div class="adm-card-head">
+                    <div>
+                      <span class="adm-card-ref"><%= del.order_reference %> · Diunggah <%= formatDateTimeDMY(del.created_at) %> oleh <%= del.uploaded_by %></span>
+                      <h3><%= del.title %></h3>
+                    </div>
+                    <div class="adm-card-right">
+                      <span class="adm-badge adm-badge-paid"><%= (del.files || []).length %> file</span>
+                    </div>
+                  </div>
+
+                  <form method="post" action="/dashboard/deliverables/<%= del.id %>/update/" style="margin-bottom:14px">
+                    <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                    <div class="adm-form-grid">
+                      <label class="adm-field">
+                        Judul Hasil Pekerjaan
+                        <input type="text" name="title" required maxlength="180" value="<%= del.title %>">
+                      </label>
+                      <label class="adm-field">
+                        Catatan untuk Pelanggan
+                        <input type="text" name="notes" maxlength="2000" value="<%= del.notes %>">
+                      </label>
+                    </div>
+                    <div style="margin-top:10px;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">
+                      <button type="submit" class="adm-btn adm-btn-lime adm-btn-sm">Simpan Judul &amp; Catatan</button>
+                      <button
+                        type="submit"
+                        formaction="/dashboard/deliverables/<%= del.id %>/delete/"
+                        class="adm-btn adm-btn-danger adm-btn-sm cms-delete-btn"
+                        data-label="Hapus kiriman hasil"
+                      >Hapus kiriman hasil</button>
+                    </div>
+                  </form>
+
+                  <div class="adm-file-list">
+                    <% if (del.files && del.files.length) { %>
+                      <% del.files.forEach(function(file) { %>
+                        <div class="adm-file-row">
+                          <div class="adm-file-info">
+                            <span class="adm-file-ext"><%= getDeliverableFileLabel(file.original_name, file.mime_type) %></span>
+                            <div>
+                              <span class="adm-file-name"><%= file.original_name %></span>
+                              <span class="adm-file-meta"><%= formatFileSize(file.size_bytes) %> · <%= formatDateTimeDMY(file.uploaded_at) %></span>
+                            </div>
+                          </div>
+                          <div class="adm-file-actions">
+                            <a
+                              class="adm-btn adm-btn-dark adm-btn-sm"
+                              href="/api/deliverables/files/<%= encodeURIComponent(file.id) %>/download"
+                            >Unduh / Lihat ↓</a>
+
+                            <form
+                              method="post"
+                              action="/dashboard/deliverables/<%= del.id %>/files/<%= encodeURIComponent(file.id) %>/replace/"
+                              enctype="multipart/form-data"
+                              class="adm-replace-form"
+                            >
+                              <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                              <label class="adm-btn adm-btn-outline adm-btn-sm adm-replace-label">
+                                Ganti File
+                                <input
+                                  type="file"
+                                  name="file"
+                                  required
+                                  class="auto-submit-file"
+                                  accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.mov,.webm,.avi,.mkv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z,.ai,.psd,.fig,.eps"
+                                >
+                              </label>
+                            </form>
+
+                            <form
+                              method="post"
+                              action="/dashboard/deliverables/<%= del.id %>/files/<%= encodeURIComponent(file.id) %>/delete/"
+                              class="confirm-delete-form"
+                            >
+                              <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                              <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm" data-label="Hapus file">Hapus file</button>
+                            </form>
+                          </div>
+                        </div>
+                      <% }) %>
+                    <% } else { %>
+                      <p style="margin:0;font-size:13px;color:#7d5b52">Belum ada file terlampir pada kiriman ini.</p>
+                    <% } %>
+                  </div>
+
+                  <form
+                    method="post"
+                    action="/dashboard/deliverables/<%= del.id %>/files/"
+                    enctype="multipart/form-data"
+                    style="margin-top:12px;padding-top:12px;border-top:1px dashed #e5dab4;display:flex;align-items:center;gap:10px;flex-wrap:wrap"
+                  >
+                    <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                    <input
+                      type="file"
+                      name="files"
+                      multiple
+                      required
+                      accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.mov,.webm,.avi,.mkv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z,.ai,.psd,.fig,.eps"
+                      style="font-size:12.5px;color:#430709"
+                    >
+                    <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm">+ Tambah File</button>
+                  </form>
+                </article>
+              <% }) %>
+            <% } %>
+            <div class="adm-empty" id="deliverablesEmptyActive" <%= activeOrderDeliverables.length ? 'hidden' : '' %>>
+              <h3>Belum ada hasil pekerjaan untuk <%= activeOrder.reference %></h3>
+              <p>Gunakan formulir di atas untuk mengunggah file hasil layanan bagi pelanggan ini.</p>
+            </div>
+          </div>
+        <% } else { %>
+          <div class="adm-empty">
+            <h3>Belum ada pesanan pelanggan</h3>
+            <p>Setelah ada pesanan masuk, kamu dapat memilih pesanan tersebut di sini dan mengunggah hasil pekerjaannya.</p>
+          </div>
+        <% } %>
       </section>
 
       <section class="adm-section" id="consultations">
@@ -1184,8 +1729,20 @@
               <input type="text" name="description" required maxlength="400" placeholder="Untuk brand yang ingin meningkatkan jangkauan lewat video pendek.">
             </label>
             <label class="adm-field adm-field-wide">
-              Daftar Fitur (1 fitur per baris) *
+              Daftar Fitur Utama (1 fitur per baris) *
               <textarea name="features" required rows="3" placeholder="6 video reels vertikal&#10;Riset hook &amp; naskah&#10;1 kali revisi per video"></textarea>
+            </label>
+            <label class="adm-field">
+              Judul Rincian Fitur (opsional)
+              <input type="text" name="detail_title" maxlength="80" value="DETAIL PAKET &amp; REVISI">
+            </label>
+            <label class="adm-field">
+              Catatan Kaki Rincian (opsional)
+              <input type="text" name="detail_note" maxlength="300" placeholder="Contoh: Biaya iklan tidak termasuk harga paket.">
+            </label>
+            <label class="adm-field adm-field-wide">
+              Rincian Fitur Tambahan (1 per baris, tampil saat tombol "Lihat Rincian Fitur" diklik)
+              <textarea name="detail_features" rows="3" placeholder="3 kali revisi desain&#10;File final PNG, JPG, PDF&#10;Estimasi pengerjaan 5–7 hari kerja"></textarea>
             </label>
           </div>
           <div style="margin-top:14px">
@@ -1241,8 +1798,20 @@
                       <input type="text" name="description" required maxlength="400" value="<%= pkg.description %>">
                     </label>
                     <label class="adm-field adm-field-wide">
-                      Fitur Paket (1 per baris)
+                      Fitur Utama (1 per baris)
                       <textarea name="features" required rows="3"><%= (pkg.features || []).join('\n') %></textarea>
+                    </label>
+                    <label class="adm-field">
+                      Judul Rincian Fitur
+                      <input type="text" name="detail_title" maxlength="80" value="<%= pkg.detail_title || 'DETAIL PAKET & REVISI' %>">
+                    </label>
+                    <label class="adm-field">
+                      Catatan Kaki Rincian
+                      <input type="text" name="detail_note" maxlength="300" value="<%= pkg.detail_note || '' %>">
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      Rincian Fitur Tambahan (1 per baris)
+                      <textarea name="detail_features" rows="3"><%= (pkg.detail_features || []).join('\n') %></textarea>
                     </label>
                   </div>
                   <div class="adm-cms-footer">
@@ -1256,6 +1825,130 @@
             <div class="adm-empty" style="grid-column:1 / -1">
               <h3>Belum ada paket</h3>
               <p>Tambahkan paket pertama melalui formulir di atas.</p>
+            </div>
+          <% } %>
+        </div>
+      </section>
+
+      <!-- KELOLA PORTOFOLIO -->
+      <section class="adm-section" id="manage-portfolio">
+        <div class="adm-section-head">
+          <h2>Kelola Portofolio</h2>
+          <span class="adm-badge"><%= (portfolio || []).length %> karya portofolio</span>
+        </div>
+
+        <form method="post" action="/dashboard/portfolio/" class="adm-create-box">
+          <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+          <h3>+ Tambah Karya Portofolio</h3>
+          <p class="adm-create-sub">Karya berstatus Aktif akan langsung muncul pada galeri Portofolio di halaman utama.</p>
+          <div class="adm-form-grid adm-form-grid-3">
+            <label class="adm-field">
+              Judul Karya *
+              <input type="text" name="title" required maxlength="120" placeholder="Contoh: Kopi Nusantara Rebrand">
+            </label>
+            <label class="adm-field">
+              Kategori *
+              <select name="category">
+                <option value="branding">Branding</option>
+                <option value="social">Social Media</option>
+                <option value="content">Content</option>
+              </select>
+            </label>
+            <label class="adm-field">
+              Tahun
+              <input type="text" name="year" maxlength="12" value="2026" placeholder="2026">
+            </label>
+            <label class="adm-field">
+              Label Placeholder
+              <input type="text" name="placeholder_label" maxlength="32" placeholder="STUDIO 04">
+            </label>
+            <label class="adm-field">
+              Urutan Tampil
+              <input type="number" name="sort_order" min="1" value="<%= (portfolio || []).length + 1 %>">
+            </label>
+            <label class="adm-field" style="justify-content:flex-end">
+              <span class="adm-checkbox-row">
+                <input type="checkbox" name="is_active" value="1" checked>
+                <span>Tampilkan di website</span>
+              </span>
+            </label>
+            <label class="adm-field adm-field-wide">
+              URL / Path Gambar (default: /static/website/images/porto-1.jpg)
+              <input type="text" name="image_url" maxlength="500" placeholder="/static/website/images/porto-1.jpg atau https://...">
+            </label>
+            <label class="adm-field adm-field-wide">
+              Deskripsi Karya *
+              <textarea name="description" required maxlength="600" rows="2" placeholder="Jelaskan konsep visual dan hasil proyek ini..."></textarea>
+            </label>
+          </div>
+          <div style="margin-top:14px">
+            <button type="submit" class="adm-btn adm-btn-lime">Tambah Portofolio ↗</button>
+          </div>
+        </form>
+
+        <div class="adm-cms-grid">
+          <% if (portfolio && portfolio.length) { %>
+            <% portfolio.forEach(function(item) { %>
+              <article class="adm-card">
+                <div class="adm-card-head">
+                  <div class="adm-article-preview-row" style="margin-bottom:0">
+                    <img class="adm-article-thumb" src="<%= item.image_url %>" alt="<%= item.title %>">
+                    <div>
+                      <span class="adm-card-ref">#<%= item.sort_order %> · <%= item.category.toUpperCase() %> / <%= item.year %></span>
+                      <h3><%= item.title %></h3>
+                    </div>
+                  </div>
+                  <span class="adm-badge <%= item.is_active ? 'adm-badge-paid' : 'adm-badge-pending' %>"><%= item.is_active ? 'Aktif' : 'Nonaktif' %></span>
+                </div>
+                <form method="post" action="/dashboard/portfolio/<%= item.id %>/update/">
+                  <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                  <div class="adm-form-grid">
+                    <label class="adm-field">
+                      Judul Karya
+                      <input type="text" name="title" required maxlength="120" value="<%= item.title %>">
+                    </label>
+                    <label class="adm-field">
+                      Kategori
+                      <select name="category">
+                        <% PORTFOLIO_CATEGORY_CHOICES.forEach(function(cat) { %>
+                          <option value="<%= cat %>" <%= item.category === cat ? 'selected' : '' %>><%= cat === 'social' ? 'Social Media' : (cat === 'branding' ? 'Branding' : 'Content') %></option>
+                        <% }) %>
+                      </select>
+                    </label>
+                    <label class="adm-field">
+                      Tahun
+                      <input type="text" name="year" maxlength="12" value="<%= item.year %>">
+                    </label>
+                    <label class="adm-field">
+                      Urutan
+                      <input type="number" name="sort_order" min="1" value="<%= item.sort_order %>">
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      URL / Path Gambar
+                      <input type="text" name="image_url" maxlength="500" value="<%= item.image_url %>">
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      Deskripsi
+                      <textarea name="description" required maxlength="600" rows="2"><%= item.description %></textarea>
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      <span class="adm-checkbox-row">
+                        <input type="checkbox" name="is_active" value="1" <%= item.is_active ? 'checked' : '' %>>
+                        <span>Tampilkan karya ini di halaman utama</span>
+                      </span>
+                    </label>
+                  </div>
+                  <div class="adm-cms-footer">
+                    <button type="submit" class="adm-btn adm-btn-lime">Simpan Portofolio</button>
+                    <button type="submit" formaction="/dashboard/portfolio/<%= item.id %>/delete/" class="adm-btn adm-btn-danger cms-delete-btn" data-label="Hapus portofolio">Hapus portofolio</button>
+                  </div>
+                </form>
+              </article>
+            <% }) %>
+          <% } else { %>
+            <div class="adm-empty" style="grid-column:1 / -1">
+              <h3>Belum ada karya portofolio</h3>
+              <p>Tambahkan karya pertama melalui formulir di atas.</p>
             </div>
           <% } %>
         </div>
@@ -1379,6 +2072,169 @@
             </div>
           <% } %>
         </div>
+      </section>
+
+      <!-- KELOLA FAQ -->
+      <section class="adm-section" id="manage-faq">
+        <div class="adm-section-head">
+          <div>
+            <h2>Kelola FAQ</h2>
+            <p style="margin:4px 0 0;font-size:14px;color:#6b4e48">Tambah, edit, aktifkan/nonaktifkan, dan atur urutan pertanyaan FAQ. Perubahan langsung tampil pada website.</p>
+          </div>
+          <span class="adm-badge"><%= (faqs || []).filter(function(f){ return f.is_active; }).length %> aktif / <%= (faqs || []).length %> total</span>
+        </div>
+
+        <form method="post" action="/dashboard/faqs/" class="adm-create-box">
+          <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+          <h3>+ Tambah FAQ Baru</h3>
+          <p class="adm-create-sub">FAQ aktif akan langsung muncul di bagian Frequently Asked Questions pada halaman utama Socialyze.</p>
+          <div class="adm-form-grid adm-form-grid-3">
+            <label class="adm-field" style="grid-column: span 2">
+              Pertanyaan FAQ *
+              <input type="text" name="question" required maxlength="300" placeholder="Contoh: Apakah tersedia revisi desain?">
+            </label>
+            <label class="adm-field">
+              Urutan Tampil
+              <input type="number" name="sort_order" min="1" value="<%= (faqs || []).length + 1 %>">
+            </label>
+            <label class="adm-field adm-field-wide">
+              Jawaban FAQ *
+              <textarea name="answer" required maxlength="2000" rows="2" placeholder="Tuliskan jawaban singkat dan jelas untuk calon pelanggan..."></textarea>
+            </label>
+            <label class="adm-field adm-field-wide">
+              <span class="adm-checkbox-row">
+                <input type="checkbox" name="is_active" value="1" checked>
+                <span>Aktifkan FAQ ini langsung di website</span>
+              </span>
+            </label>
+          </div>
+          <div style="margin-top:14px">
+            <button type="submit" class="adm-btn adm-btn-lime">Tambah FAQ ↗</button>
+          </div>
+        </form>
+
+        <div class="adm-list">
+          <% if (faqs && faqs.length) { %>
+            <% faqs.forEach(function(faq, idx) { %>
+              <article class="adm-card">
+                <div class="adm-card-head">
+                  <div style="display:flex;align-items:center;gap:12px">
+                    <span class="adm-order-num">#<%= faq.sort_order %></span>
+                    <div>
+                      <span class="adm-card-ref">FAQ ID <%= faq.id %></span>
+                      <h3><%= faq.question %></h3>
+                    </div>
+                  </div>
+                  <div class="adm-faq-controls">
+                    <span class="adm-badge <%= faq.is_active ? 'adm-badge-paid' : 'adm-badge-pending' %>"><%= faq.is_active ? 'Aktif' : 'Nonaktif' %></span>
+                    <form method="post" action="/dashboard/faqs/<%= faq.id %>/move/">
+                      <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                      <input type="hidden" name="direction" value="up">
+                      <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm" <%= idx === 0 ? 'disabled' : '' %> title="Pindah ke atas">↑ Naik</button>
+                    </form>
+                    <form method="post" action="/dashboard/faqs/<%= faq.id %>/move/">
+                      <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                      <input type="hidden" name="direction" value="down">
+                      <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm" <%= idx === faqs.length - 1 ? 'disabled' : '' %> title="Pindah ke bawah">↓ Turun</button>
+                    </form>
+                    <form method="post" action="/dashboard/faqs/<%= faq.id %>/toggle/">
+                      <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                      <button type="submit" class="adm-btn adm-btn-dark adm-btn-sm"><%= faq.is_active ? 'Nonaktifkan' : 'Aktifkan' %></button>
+                    </form>
+                  </div>
+                </div>
+
+                <form method="post" action="/dashboard/faqs/<%= faq.id %>/update/">
+                  <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+                  <div class="adm-form-grid adm-form-grid-3">
+                    <label class="adm-field" style="grid-column: span 2">
+                      Pertanyaan
+                      <input type="text" name="question" required maxlength="300" value="<%= faq.question %>">
+                    </label>
+                    <label class="adm-field">
+                      Nomor Urut
+                      <input type="number" name="sort_order" min="1" value="<%= faq.sort_order %>">
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      Jawaban
+                      <textarea name="answer" required maxlength="2000" rows="2"><%= faq.answer %></textarea>
+                    </label>
+                    <label class="adm-field adm-field-wide">
+                      <span class="adm-checkbox-row">
+                        <input type="checkbox" name="is_active" value="1" <%= faq.is_active ? 'checked' : '' %>>
+                        <span>Aktif (tampil di halaman utama website)</span>
+                      </span>
+                    </label>
+                  </div>
+                  <div class="adm-cms-footer">
+                    <button type="submit" class="adm-btn adm-btn-lime">Simpan Perubahan FAQ</button>
+                    <button type="submit" formaction="/dashboard/faqs/<%= faq.id %>/delete/" class="adm-btn adm-btn-danger cms-delete-btn" data-label="Hapus FAQ">Hapus FAQ</button>
+                  </div>
+                </form>
+              </article>
+            <% }) %>
+          <% } else { %>
+            <div class="adm-empty">
+              <h3>Belum ada FAQ</h3>
+              <p>Tambahkan pertanyaan yang sering diajukan melalui formulir di atas.</p>
+            </div>
+          <% } %>
+        </div>
+      </section>
+
+      <!-- KELOLA TENTANG KAMI -->
+      <section class="adm-section" id="manage-about">
+        <div class="adm-section-head">
+          <div>
+            <h2>Kelola Tentang Kami</h2>
+            <p style="margin:4px 0 0;font-size:14px;color:#6b4e48">Perbarui narasi profil agensi yang tampil pada bagian Tentang Kami dan footer website.</p>
+          </div>
+          <span class="adm-badge">Sinkron langsung ke Beranda</span>
+        </div>
+
+        <article class="adm-card">
+          <form method="post" action="/dashboard/about/">
+            <input type="hidden" name="csrfmiddlewaretoken" value="<%= csrfToken %>">
+            <div class="adm-form-grid adm-form-grid-3">
+              <label class="adm-field">
+                Label Eyebrow
+                <input type="text" name="eyebrow" maxlength="60" value="<%= about.eyebrow %>">
+              </label>
+              <label class="adm-field">
+                Judul Baris 1 *
+                <input type="text" name="heading_line1" required maxlength="120" value="<%= about.heading_line1 %>">
+              </label>
+              <label class="adm-field">
+                Judul Baris 2 (Italic)
+                <input type="text" name="heading_emphasis" maxlength="120" value="<%= about.heading_emphasis %>">
+              </label>
+              <label class="adm-field">
+                Inisial Kiri Monogram
+                <input type="text" name="mark_left" maxlength="4" value="<%= about.mark_left %>">
+              </label>
+              <label class="adm-field">
+                Inisial Kanan Monogram
+                <input type="text" name="mark_right" maxlength="4" value="<%= about.mark_right %>">
+              </label>
+              <label class="adm-field">
+                Teks Tautan CTA
+                <input type="text" name="cta_label" maxlength="80" value="<%= about.cta_label %>">
+              </label>
+              <label class="adm-field adm-field-wide">
+                Deskripsi Tentang Kami *
+                <textarea name="description" required maxlength="1200" rows="3"><%= about.description %></textarea>
+              </label>
+              <label class="adm-field adm-field-wide">
+                Tagline Singkat di Footer Website
+                <input type="text" name="footer_tagline" maxlength="260" value="<%= about.footer_tagline %>">
+              </label>
+            </div>
+            <div class="adm-cms-footer">
+              <button type="submit" class="adm-btn adm-btn-lime">Simpan Tentang Kami</button>
+              <a class="adm-btn adm-btn-outline" href="/#about" target="_blank" rel="noopener noreferrer">Pratinjau di Website ↗</a>
+            </div>
+          </form>
+        </article>
       </section>
     </main>
   </div>
@@ -1533,12 +2389,12 @@
 
       let currentRef = '';
       let ws = null;
-      let reconnectTimer = null;
+      let pollTimer = null;
       let renderedIds = new Set();
 
       function disconnect() {
-        if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
-        if (ws) { try { ws.onclose = null; ws.close(); } catch {} ws = null; }
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        if (ws) { try { ws.onclose = null; ws.onerror = null; ws.close(); } catch {} ws = null; }
       }
 
       function updateBadgeCount(reference, count) {
@@ -1592,7 +2448,7 @@
         currentRef = reference;
         clientTitle.textContent = clientName || 'Klien';
         refTitle.textContent = reference;
-        infoBar.textContent = 'Menghubungkan ruang chat real-time...';
+        infoBar.textContent = 'Memuat ruang chat...';
         if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
         backdrop.hidden = false;
         connect(reference);
@@ -1605,39 +2461,68 @@
         disconnect();
       }
 
-      function connect(reference) {
+      async function loadViaRest(reference, initial) {
+        const resp = await fetch(`/api/orders/${encodeURIComponent(reference)}/chat/`, { credentials: 'same-origin' });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.error || 'Gagal memuat ruang chat.');
+        if (data.order) {
+          infoBar.textContent = `Status: ${data.order.status} · Pembayaran: ${data.order.paymentStatus}`;
+        }
+        if (initial) {
+          renderMessages(data.messages || []);
+        } else if (Array.isArray(data.messages)) {
+          data.messages.forEach(msg => appendMessage(msg));
+        }
+      }
+
+      async function connect(reference) {
         disconnect();
-        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const socket = new WebSocket(`${proto}//${window.location.host}/ws/orders`);
-        ws = socket;
-
-        socket.addEventListener('open', () => {
-          socket.send(JSON.stringify({ type: 'room:join', reference }));
-        });
-
-        socket.addEventListener('message', event => {
-          let data;
-          try { data = JSON.parse(event.data); } catch { return; }
-          if (data.type === 'room:state') {
-            infoBar.textContent = `Status: ${data.order.status} · Pembayaran: ${data.order.paymentStatus}`;
-            renderMessages(data.messages || []);
-          } else if (data.type === 'order:updated') {
-            infoBar.textContent = `Status: ${data.order.status} · Pembayaran: ${data.order.paymentStatus}`;
-          } else if (data.type === 'chat:message') {
-            appendMessage(data.message);
-          } else if (data.type === 'error' && errEl) {
-            errEl.textContent = data.error || 'Terjadi kesalahan.';
+        try {
+          await loadViaRest(reference, true);
+        } catch (err) {
+          infoBar.textContent = 'Gagal memuat ruang chat.';
+          if (errEl) {
+            errEl.textContent = err.message || 'Terjadi kesalahan saat memuat chat.';
             errEl.hidden = false;
           }
-        });
+          return;
+        }
 
-        socket.addEventListener('close', () => {
-          if (!backdrop.hidden && currentRef) {
-            reconnectTimer = setTimeout(() => {
-              if (!backdrop.hidden && currentRef) connect(currentRef);
-            }, 1800);
-          }
-        });
+        pollTimer = setInterval(() => {
+          if (backdrop.hidden || !currentRef) { disconnect(); return; }
+          if (ws && ws.readyState === WebSocket.OPEN) return;
+          loadViaRest(currentRef, false).catch(() => {});
+        }, 4000);
+
+        try {
+          const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+          const socket = new WebSocket(`${proto}//${window.location.host}/ws/orders`);
+          ws = socket;
+
+          socket.addEventListener('open', () => {
+            socket.send(JSON.stringify({ type: 'room:join', reference }));
+          });
+
+          socket.addEventListener('message', event => {
+            let data;
+            try { data = JSON.parse(event.data); } catch { return; }
+            if (data.type === 'room:state') {
+              infoBar.textContent = `Status: ${data.order.status} · Pembayaran: ${data.order.paymentStatus}`;
+              if (Array.isArray(data.messages)) data.messages.forEach(msg => appendMessage(msg));
+            } else if (data.type === 'order:updated') {
+              infoBar.textContent = `Status: ${data.order.status} · Pembayaran: ${data.order.paymentStatus}`;
+            } else if (data.type === 'chat:message') {
+              appendMessage(data.message);
+            } else if (data.type === 'error' && errEl) {
+              errEl.textContent = data.error || 'Terjadi kesalahan.';
+              errEl.hidden = false;
+            }
+          });
+
+          socket.addEventListener('error', () => {
+            try { socket.close(); } catch {}
+          });
+        } catch {}
       }
 
       document.querySelectorAll('.open-admin-chat').forEach(btn => {
@@ -1677,6 +2562,77 @@
           if (errEl) { errEl.textContent = err.message; errEl.hidden = false; }
         }
       });
+    })();
+
+    // Deliverables (Hasil Layanan) interactive controls
+    (function initDeliverablesControls() {
+      const orderSelect = document.getElementById('deliverableOrderSelect');
+      if (orderSelect) {
+        orderSelect.addEventListener('change', () => {
+          const ref = orderSelect.value;
+          window.location.href = `/dashboard/?order=${encodeURIComponent(ref)}#manage-deliverables`;
+        });
+      }
+
+      const toggleAllBtn = document.getElementById('toggleAllDeliverablesBtn');
+      const cards = document.querySelectorAll('.deliverable-card');
+      const emptyActive = document.getElementById('deliverablesEmptyActive');
+      let showingAll = false;
+      if (toggleAllBtn) {
+        toggleAllBtn.addEventListener('click', () => {
+          showingAll = !showingAll;
+          const activeRef = (orderSelect?.value || '').toUpperCase();
+          let visibleCount = 0;
+          cards.forEach(card => {
+            const match = showingAll || card.dataset.delivOrder === activeRef;
+            card.hidden = !match;
+            if (match) visibleCount++;
+          });
+          if (emptyActive) emptyActive.hidden = visibleCount > 0;
+          toggleAllBtn.textContent = showingAll
+            ? `Filter Pesanan Aktif (${activeRef})`
+            : `Tampilkan Semua Pesanan (${cards.length})`;
+        });
+      }
+
+      // Preview selected multi-upload files
+      const filesInput = document.getElementById('deliverableFilesInput');
+      const previewWrap = document.getElementById('deliverableFilesPreview');
+      if (filesInput && previewWrap) {
+        filesInput.addEventListener('change', () => {
+          previewWrap.textContent = '';
+          const files = Array.from(filesInput.files || []);
+          files.forEach(f => {
+            const chip = document.createElement('span');
+            chip.className = 'adm-file-preview-chip';
+            const kb = f.size < 1024 * 1024
+              ? `${Math.max(1, Math.round(f.size / 1024))} KB`
+              : `${(f.size / (1024 * 1024)).toFixed(2)} MB`;
+            chip.textContent = `${f.name} (${kb})`;
+            previewWrap.appendChild(chip);
+          });
+        });
+      }
+
+      // Auto-submit individual file replacement once user chooses a new file
+      document.querySelectorAll('.auto-submit-file').forEach(inputEl => {
+        inputEl.addEventListener('change', () => {
+          if (inputEl.files && inputEl.files.length > 0) {
+            inputEl.closest('form')?.submit();
+          }
+        });
+      });
+
+      // Highlight active sidebar navigation link based on URL hash / click
+      const navLinks = document.querySelectorAll('.adm-sidebar .adm-nav-link[href^="#"]');
+      function syncActiveNav() {
+        const hash = window.location.hash || '#overview';
+        navLinks.forEach(link => {
+          link.classList.toggle('active', link.getAttribute('href') === hash);
+        });
+      }
+      window.addEventListener('hashchange', syncActiveNav);
+      syncActiveNav();
     })();
   </script>
 </body>

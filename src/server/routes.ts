@@ -1,9 +1,13 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import multer from 'multer';
 import type { Express, Request, Response, NextFunction, CookieOptions } from 'express';
 import {
   store,
   canAccessOrder,
   ORDER_STATUS_CHOICES,
+  PAYMENT_STATUS_CHOICES,
+  PORTFOLIO_CATEGORY_CHOICES,
   CONSULTATION_STATUS_CHOICES,
   formatDateTimeDMY,
   formatDateShort,
@@ -16,12 +20,25 @@ import {
   type OrderRecord,
 } from './store.js';
 import {
+  MAX_DELIVERABLE_FILE_BYTES,
+  MAX_DELIVERABLE_FILES_PER_UPLOAD,
+  validateDeliverableFile,
+  saveDeliverableBuffer,
+  deleteDeliverableDiskFile,
+  resolveSafeUploadPath,
+  buildContentDisposition,
+  formatFileSize,
+  getDeliverableFileCategory,
+  getDeliverableFileLabel,
+} from './deliverables.js';
+import {
   getMidtransConfig,
   getMidtransEndpoints,
   isMidtransConfigured,
   hasMidtransKeyEnvMismatch,
   createMidtransSnapTransaction,
   createMidtransCoreCharge,
+  isAllowedMidtransQrUrl,
   diagnoseMidtransConnection,
   fetchMidtransTransactionStatus,
   verifyMidtransSignature,
@@ -34,6 +51,45 @@ import {
   serializeOrderForClient,
   serializeMessageForClient,
 } from './realtime.js';
+
+const deliverableUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_DELIVERABLE_FILE_BYTES,
+    files: MAX_DELIVERABLE_FILES_PER_UPLOAD,
+  },
+});
+
+function handleDeliverableMulter(fieldName: string, multiple: boolean) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const mw = multiple
+      ? deliverableUpload.array(fieldName, MAX_DELIVERABLE_FILES_PER_UPLOAD)
+      : deliverableUpload.single(fieldName);
+    mw(req, res, (err: unknown) => {
+      if (err) {
+        const msg =
+          err instanceof multer.MulterError
+            ? err.code === 'LIMIT_FILE_SIZE'
+              ? 'Ukuran file terlalu besar. Maksimal 15 MB per file.'
+              : err.code === 'LIMIT_FILE_COUNT'
+                ? `Maksimal ${MAX_DELIVERABLE_FILES_PER_UPLOAD} file dalam sekali unggah.`
+                : 'Gagal memproses file yang diunggah.'
+            : 'Gagal memproses file yang diunggah.';
+        store.addFlash(req.appSession, msg);
+        return res.redirect('/dashboard/#manage-deliverables');
+      }
+      return next();
+    });
+  };
+}
+
+function getSafeDashboardRedirect(raw: unknown, fallback: string): string {
+  const clean = String(raw ?? '').trim();
+  if (clean.startsWith('/dashboard/') && !clean.startsWith('//')) {
+    return clean;
+  }
+  return fallback;
+}
 
 declare global {
   namespace Express {
@@ -184,7 +240,12 @@ export function registerRoutes(app: Express): void {
     res.locals.getFullName = getFullName;
     res.locals.getOrderMessageCount = (ref: string) => store.getOrderMessageCount(ref);
     res.locals.ORDER_STATUS_CHOICES = ORDER_STATUS_CHOICES;
+    res.locals.PAYMENT_STATUS_CHOICES = PAYMENT_STATUS_CHOICES;
+    res.locals.PORTFOLIO_CATEGORY_CHOICES = PORTFOLIO_CATEGORY_CHOICES;
     res.locals.CONSULTATION_STATUS_CHOICES = CONSULTATION_STATUS_CHOICES;
+    res.locals.formatFileSize = formatFileSize;
+    res.locals.getDeliverableFileCategory = getDeliverableFileCategory;
+    res.locals.getDeliverableFileLabel = getDeliverableFileLabel;
     res.locals.midtransConfigured = isMidtransConfigured(midtransCfg);
     res.locals.midtransClientKey = isMidtransConfigured(midtransCfg) ? midtransCfg.clientKey : '';
     res.locals.midtransSnapScriptUrl = midtransEndpoints.snapScriptUrl;
@@ -215,6 +276,9 @@ export function registerRoutes(app: Express): void {
       services: store.listServices(),
       packages: store.listPackages(),
       articles: store.listArticles(true),
+      faqs: store.listFaqs(true),
+      portfolio: store.listPortfolio(true),
+      about: store.getAboutContent(),
     });
   });
 
@@ -254,6 +318,39 @@ export function registerRoutes(app: Express): void {
   app.get(['/api/payments/diagnostics', '/api/payments/diagnostics/'], requireStaff, async (_req, res) => {
     const diag = await diagnoseMidtransConnection(getMidtransConfig());
     return res.json(diag);
+  });
+
+  // Validated same-origin proxy for official Midtrans Core API QRIS PNG images (enables reliable display & download)
+  app.get(['/api/payments/qris-image', '/api/payments/qris-image/'], async (req, res) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl || !isAllowedMidtransQrUrl(rawUrl)) {
+      return res.status(400).json({ error: 'URL QRIS Midtrans tidak valid.' });
+    }
+    try {
+      const upstream = await fetch(rawUrl, {
+        headers: { Accept: 'image/png,image/*;q=0.9,*/*;q=0.5' },
+      });
+      if (!upstream.ok) {
+        return res.status(502).json({ error: 'Gagal memuat gambar QRIS dari Midtrans.' });
+      }
+      const contentType = upstream.headers.get('content-type') || 'image/png';
+      if (!contentType.toLowerCase().startsWith('image/')) {
+        return res.status(502).json({ error: 'Respons QRIS Midtrans bukan gambar.' });
+      }
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'private, max-age=300');
+      if (req.query.download === '1') {
+        const ref = typeof req.query.ref === 'string'
+          ? req.query.ref.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32)
+          : 'SOCIALYZE';
+        res.setHeader('Content-Disposition', `attachment; filename="QRIS-${ref || 'SOCIALYZE'}.png"`);
+      }
+      return res.status(200).send(buf);
+    } catch (err) {
+      console.error('Midtrans QRIS image proxy error:', err);
+      return res.status(502).json({ error: 'Tidak dapat memuat gambar QRIS Midtrans.' });
+    }
   });
 
   app.post('/api/payments/retry-snap/:reference/', requireStaff, verifySameOriginOrCsrf, async (req, res) => {
@@ -403,6 +500,15 @@ export function registerRoutes(app: Express): void {
     const services = store.listServices();
     const packages = store.listPackages();
     const articles = store.listArticles(false);
+    const faqs = store.listFaqs(false);
+    const portfolio = store.listPortfolio(false);
+    const about = store.getAboutContent();
+    const deliverables = store.listDeliverables();
+    const customers = store.listCustomerUsers();
+    const selectedOrderRef =
+      typeof req.query.order === 'string'
+        ? req.query.order.trim().toUpperCase()
+        : orders[0]?.reference ?? '';
     const stats = store.getOrderStats();
     return res.render('website/admin', {
       orders,
@@ -410,12 +516,18 @@ export function registerRoutes(app: Express): void {
       services,
       packages,
       articles,
+      faqs,
+      portfolio,
+      about,
+      deliverables,
+      customers,
+      selectedOrderRef,
       ...stats,
       messages: store.consumeFlashes(req.appSession),
     });
   });
 
-  // Admin order status + completion info update & delete
+  // Admin order status + completion info update, customer linking & delete
   app.post('/dashboard/orders/:orderId/status/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
     const orderId = Number(req.params.orderId);
     const status = String(req.body?.status ?? '');
@@ -429,6 +541,7 @@ export function registerRoutes(app: Express): void {
     const updated = store.updateOrderStatus(orderId, status, paymentStatus, {
       completionNote,
       deliverableUrl,
+      actor: req.currentUser ? getFullName(req.currentUser) : 'Admin',
     });
     if (updated.ok) {
       broadcastOrderUpdate(updated.order);
@@ -436,11 +549,37 @@ export function registerRoutes(app: Express): void {
     } else if (!updated.notFound) {
       store.addFlash(req.appSession, updated.error);
     }
-    return res.redirect('/dashboard/#orders');
+    return res.redirect(getSafeDashboardRedirect(req.body?.redirect_to, '/dashboard/#orders'));
+  });
+
+  app.post('/dashboard/orders/:orderId/link-customer/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
+    const orderId = Number(req.params.orderId);
+    const rawCustomerId = String(req.body?.customer_user_id ?? '').trim();
+    const customerUserId = rawCustomerId ? Number(rawCustomerId) : null;
+    const linked = store.linkOrderToCustomer(
+      orderId,
+      customerUserId !== null && Number.isFinite(customerUserId) ? customerUserId : null,
+      req.currentUser ? getFullName(req.currentUser) : 'Admin'
+    );
+    if (linked.ok) {
+      store.addFlash(req.appSession, `Tautan akun pelanggan untuk pesanan ${linked.order.reference} diperbarui.`);
+    } else {
+      store.addFlash(req.appSession, linked.error);
+    }
+    return res.redirect(getSafeDashboardRedirect(req.body?.redirect_to, '/dashboard/#manage-deliverables'));
   });
 
   app.post('/dashboard/orders/:orderId/delete/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
     const orderId = Number(req.params.orderId);
+    const existing = store.getOrderById(orderId);
+    if (existing) {
+      const orderDeliverables = store.listDeliverables(existing.reference);
+      for (const del of orderDeliverables) {
+        for (const f of del.files) {
+          deleteDeliverableDiskFile(f.stored_name);
+        }
+      }
+    }
     const removed = store.deleteOrder(orderId);
     if (removed) {
       store.addFlash(req.appSession, `Pesanan ${removed.reference} dihapus.`);
@@ -588,15 +727,432 @@ export function registerRoutes(app: Express): void {
     return res.redirect('/dashboard/#manage-articles');
   });
 
-  // User dashboard
+  // Admin FAQ CRUD (Kelola FAQ)
+  app.post('/dashboard/faqs/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
+    const created = store.createFaq({
+      ...(req.body ?? {}),
+      is_active: req.body?.is_active === '1' || req.body?.is_active === 'on',
+    });
+    if (created.ok) {
+      store.addFlash(req.appSession, `FAQ "${created.faq.question}" berhasil ditambahkan.`);
+    } else {
+      store.addFlash(req.appSession, created.error);
+    }
+    return res.redirect('/dashboard/#manage-faq');
+  });
+
+  app.post('/dashboard/faqs/:id/update/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
+    const id = Number(req.params.id);
+    const updated = store.updateFaq(id, {
+      ...(req.body ?? {}),
+      is_active: req.body?.is_active === '1' || req.body?.is_active === 'on',
+    });
+    if (updated.ok) {
+      store.addFlash(req.appSession, `FAQ "${updated.faq.question}" diperbarui.`);
+    } else {
+      store.addFlash(req.appSession, updated.error);
+    }
+    return res.redirect('/dashboard/#manage-faq');
+  });
+
+  app.post('/dashboard/faqs/:id/toggle/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
+    const id = Number(req.params.id);
+    const toggled = store.toggleFaqActive(id);
+    if (toggled) {
+      store.addFlash(
+        req.appSession,
+        `FAQ "${toggled.question}" kini ${toggled.is_active ? 'Aktif' : 'Nonaktif'}.`
+      );
+    }
+    return res.redirect('/dashboard/#manage-faq');
+  });
+
+  app.post('/dashboard/faqs/:id/move/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
+    const id = Number(req.params.id);
+    const dir = String(req.body?.direction ?? '') === 'up' ? 'up' : 'down';
+    if (store.moveFaq(id, dir)) {
+      store.addFlash(req.appSession, 'Urutan FAQ berhasil diperbarui.');
+    }
+    return res.redirect('/dashboard/#manage-faq');
+  });
+
+  app.post('/dashboard/faqs/:id/delete/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
+    const id = Number(req.params.id);
+    const removed = store.deleteFaq(id);
+    if (removed) {
+      store.addFlash(req.appSession, `FAQ "${removed.question}" dihapus.`);
+    }
+    return res.redirect('/dashboard/#manage-faq');
+  });
+
+  // Admin Portfolio CRUD (Kelola Portofolio)
+  app.post('/dashboard/portfolio/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
+    const created = store.createPortfolioItem({
+      ...(req.body ?? {}),
+      is_active: req.body?.is_active === '1' || req.body?.is_active === 'on',
+    });
+    if (created.ok) {
+      store.addFlash(req.appSession, `Portofolio "${created.item.title}" berhasil ditambahkan.`);
+    } else {
+      store.addFlash(req.appSession, created.error);
+    }
+    return res.redirect('/dashboard/#manage-portfolio');
+  });
+
+  app.post('/dashboard/portfolio/:id/update/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
+    const id = Number(req.params.id);
+    const updated = store.updatePortfolioItem(id, {
+      ...(req.body ?? {}),
+      is_active: req.body?.is_active === '1' || req.body?.is_active === 'on',
+    });
+    if (updated.ok) {
+      store.addFlash(req.appSession, `Portofolio "${updated.item.title}" diperbarui.`);
+    } else {
+      store.addFlash(req.appSession, updated.error);
+    }
+    return res.redirect('/dashboard/#manage-portfolio');
+  });
+
+  app.post('/dashboard/portfolio/:id/delete/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
+    const id = Number(req.params.id);
+    const removed = store.deletePortfolioItem(id);
+    if (removed) {
+      store.addFlash(req.appSession, `Portofolio "${removed.title}" dihapus.`);
+    }
+    return res.redirect('/dashboard/#manage-portfolio');
+  });
+
+  // Admin About Us Update (Kelola Tentang Kami)
+  app.post('/dashboard/about/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
+    const updated = store.updateAboutContent(req.body ?? {});
+    if (updated.ok) {
+      store.addFlash(req.appSession, 'Informasi Tentang Kami berhasil diperbarui.');
+    } else {
+      store.addFlash(req.appSession, updated.error);
+    }
+    return res.redirect('/dashboard/#manage-about');
+  });
+
+  // Admin Project Deliverables (Kelola Hasil Layanan)
+  app.post(
+    '/dashboard/deliverables/',
+    requireStaff,
+    handleDeliverableMulter('files', true),
+    verifySameOriginOrCsrf,
+    (req, res) => {
+      const orderReference = String(req.body?.order_reference ?? '').trim().toUpperCase();
+      const title = String(req.body?.title ?? '').trim();
+      const notes = String(req.body?.notes ?? '').trim();
+      const workStatus = String(req.body?.work_status ?? '').trim();
+      const redirectUrl = orderReference
+        ? `/dashboard/?order=${encodeURIComponent(orderReference)}#manage-deliverables`
+        : '/dashboard/#manage-deliverables';
+
+      const order = store.getOrderByReference(orderReference);
+      if (!order) {
+        store.addFlash(req.appSession, 'Pilih pesanan terlebih dahulu sebelum mengunggah hasil layanan.');
+        return res.redirect(redirectUrl);
+      }
+
+      const rawFiles = Array.isArray(req.files) ? (req.files as Express.Multer.File[]) : [];
+      if (!rawFiles.length) {
+        store.addFlash(req.appSession, 'Pilih minimal 1 file hasil pekerjaan untuk diunggah.');
+        return res.redirect(redirectUrl);
+      }
+
+      // Validate all files before writing any file to disk
+      const validatedFiles: Array<{ file: Express.Multer.File; ext: string; displayName: string }> = [];
+      for (const file of rawFiles) {
+        const check = validateDeliverableFile({
+          originalname: file.originalname,
+          mimetype: file.mimetype,
+          size: file.size,
+        });
+        if (!check.ok) {
+          store.addFlash(req.appSession, check.error);
+          return res.redirect(redirectUrl);
+        }
+        validatedFiles.push({ file, ext: check.ext, displayName: check.displayName });
+      }
+
+      const savedFiles: Array<{
+        original_name: string;
+        stored_name: string;
+        mime_type: string;
+        size_bytes: number;
+      }> = [];
+
+      try {
+        for (const item of validatedFiles) {
+          const saved = saveDeliverableBuffer(item.file.buffer, item.ext);
+          savedFiles.push({
+            original_name: item.displayName,
+            stored_name: saved.storedName,
+            mime_type: item.file.mimetype || 'application/octet-stream',
+            size_bytes: item.file.size,
+          });
+        }
+      } catch {
+        for (const f of savedFiles) deleteDeliverableDiskFile(f.stored_name);
+        store.addFlash(req.appSession, 'Gagal menyimpan file hasil pekerjaan ke server.');
+        return res.redirect(redirectUrl);
+      }
+
+      const created = store.createDeliverable({
+        orderReference: order.reference,
+        title,
+        notes,
+        uploadedBy: req.currentUser ? getFullName(req.currentUser) : 'Tim Socialyze',
+        files: savedFiles,
+      });
+
+      if (!created.ok) {
+        for (const f of savedFiles) deleteDeliverableDiskFile(f.stored_name);
+        store.addFlash(req.appSession, created.error);
+        return res.redirect(redirectUrl);
+      }
+
+      if (workStatus && (ORDER_STATUS_CHOICES as readonly string[]).includes(workStatus)) {
+        const statusUpd = store.updateOrderStatus(order.id, workStatus, undefined, {
+          actor: req.currentUser ? getFullName(req.currentUser) : 'Admin',
+        });
+        if (statusUpd.ok) {
+          broadcastOrderUpdate(statusUpd.order);
+        }
+      }
+
+      store.addFlash(
+        req.appSession,
+        `Hasil project "${created.deliverable.title}" (${savedFiles.length} file) berhasil diunggah untuk ${order.reference}.`
+      );
+      return res.redirect(redirectUrl);
+    }
+  );
+
+  app.post('/dashboard/deliverables/:id/update/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
+    const id = Number(req.params.id);
+    const updated = store.updateDeliverable(id, {
+      title: String(req.body?.title ?? ''),
+      notes: String(req.body?.notes ?? ''),
+    });
+    const ref = updated.ok ? updated.deliverable.order_reference : '';
+    if (updated.ok) {
+      store.addFlash(req.appSession, `Hasil project "${updated.deliverable.title}" diperbarui.`);
+    } else {
+      store.addFlash(req.appSession, updated.error);
+    }
+    return res.redirect(
+      ref
+        ? `/dashboard/?order=${encodeURIComponent(ref)}#manage-deliverables`
+        : '/dashboard/#manage-deliverables'
+    );
+  });
+
+  app.post(
+    '/dashboard/deliverables/:id/files/',
+    requireStaff,
+    handleDeliverableMulter('files', true),
+    verifySameOriginOrCsrf,
+    (req, res) => {
+      const id = Number(req.params.id);
+      const existing = store.getDeliverableById(id);
+      const redirectUrl = existing
+        ? `/dashboard/?order=${encodeURIComponent(existing.order_reference)}#manage-deliverables`
+        : '/dashboard/#manage-deliverables';
+      if (!existing) {
+        store.addFlash(req.appSession, 'Data hasil layanan tidak ditemukan.');
+        return res.redirect(redirectUrl);
+      }
+
+      const rawFiles = Array.isArray(req.files) ? (req.files as Express.Multer.File[]) : [];
+      if (!rawFiles.length) {
+        store.addFlash(req.appSession, 'Pilih minimal 1 file untuk ditambahkan.');
+        return res.redirect(redirectUrl);
+      }
+
+      const validatedFiles: Array<{ file: Express.Multer.File; ext: string; displayName: string }> = [];
+      for (const file of rawFiles) {
+        const check = validateDeliverableFile({
+          originalname: file.originalname,
+          mimetype: file.mimetype,
+          size: file.size,
+        });
+        if (!check.ok) {
+          store.addFlash(req.appSession, check.error);
+          return res.redirect(redirectUrl);
+        }
+        validatedFiles.push({ file, ext: check.ext, displayName: check.displayName });
+      }
+
+      const savedFiles: Array<{
+        original_name: string;
+        stored_name: string;
+        mime_type: string;
+        size_bytes: number;
+      }> = [];
+      try {
+        for (const item of validatedFiles) {
+          const saved = saveDeliverableBuffer(item.file.buffer, item.ext);
+          savedFiles.push({
+            original_name: item.displayName,
+            stored_name: saved.storedName,
+            mime_type: item.file.mimetype || 'application/octet-stream',
+            size_bytes: item.file.size,
+          });
+        }
+      } catch {
+        for (const f of savedFiles) deleteDeliverableDiskFile(f.stored_name);
+        store.addFlash(req.appSession, 'Gagal menyimpan file tambahan.');
+        return res.redirect(redirectUrl);
+      }
+
+      const added = store.addFilesToDeliverable(id, savedFiles);
+      if (added.ok) {
+        store.addFlash(req.appSession, `${savedFiles.length} file berhasil ditambahkan ke "${added.deliverable.title}".`);
+      } else {
+        for (const f of savedFiles) deleteDeliverableDiskFile(f.stored_name);
+        store.addFlash(req.appSession, added.error);
+      }
+      return res.redirect(redirectUrl);
+    }
+  );
+
+  app.post(
+    '/dashboard/deliverables/:id/files/:fileId/replace/',
+    requireStaff,
+    handleDeliverableMulter('file', false),
+    verifySameOriginOrCsrf,
+    (req, res) => {
+      const id = Number(req.params.id);
+      const fileId = String(req.params.fileId ?? '');
+      const existing = store.getDeliverableById(id);
+      const redirectUrl = existing
+        ? `/dashboard/?order=${encodeURIComponent(existing.order_reference)}#manage-deliverables`
+        : '/dashboard/#manage-deliverables';
+      if (!existing) {
+        store.addFlash(req.appSession, 'Data hasil layanan tidak ditemukan.');
+        return res.redirect(redirectUrl);
+      }
+      const uploaded = req.file as Express.Multer.File | undefined;
+      if (!uploaded) {
+        store.addFlash(req.appSession, 'Pilih file pengganti terlebih dahulu.');
+        return res.redirect(redirectUrl);
+      }
+      const check = validateDeliverableFile({
+        originalname: uploaded.originalname,
+        mimetype: uploaded.mimetype,
+        size: uploaded.size,
+      });
+      if (!check.ok) {
+        store.addFlash(req.appSession, check.error);
+        return res.redirect(redirectUrl);
+      }
+
+      let saved: { storedName: string; filePath: string };
+      try {
+        saved = saveDeliverableBuffer(uploaded.buffer, check.ext);
+      } catch {
+        store.addFlash(req.appSession, 'Gagal menyimpan file pengganti.');
+        return res.redirect(redirectUrl);
+      }
+
+      const replaced = store.replaceDeliverableFile(id, fileId, {
+        original_name: check.displayName,
+        stored_name: saved.storedName,
+        mime_type: uploaded.mimetype || 'application/octet-stream',
+        size_bytes: uploaded.size,
+      });
+      if (replaced.ok) {
+        deleteDeliverableDiskFile(replaced.oldStoredName);
+        store.addFlash(req.appSession, `File berhasil diganti menjadi "${check.displayName}".`);
+      } else {
+        deleteDeliverableDiskFile(saved.storedName);
+        store.addFlash(req.appSession, replaced.error);
+      }
+      return res.redirect(redirectUrl);
+    }
+  );
+
+  app.post(
+    '/dashboard/deliverables/:id/files/:fileId/delete/',
+    requireStaff,
+    verifySameOriginOrCsrf,
+    (req, res) => {
+      const id = Number(req.params.id);
+      const fileId = String(req.params.fileId ?? '');
+      const existing = store.getDeliverableById(id);
+      const redirectUrl = existing
+        ? `/dashboard/?order=${encodeURIComponent(existing.order_reference)}#manage-deliverables`
+        : '/dashboard/#manage-deliverables';
+      const removed = store.deleteDeliverableFile(id, fileId);
+      if (removed.ok) {
+        deleteDeliverableDiskFile(removed.removedFile.stored_name);
+        store.addFlash(req.appSession, `File "${removed.removedFile.original_name}" dihapus.`);
+      } else {
+        store.addFlash(req.appSession, removed.error);
+      }
+      return res.redirect(redirectUrl);
+    }
+  );
+
+  app.post('/dashboard/deliverables/:id/delete/', requireStaff, verifySameOriginOrCsrf, (req, res) => {
+    const id = Number(req.params.id);
+    const removed = store.deleteDeliverable(id);
+    const ref = removed ? removed.order_reference : '';
+    if (removed) {
+      for (const f of removed.files) {
+        deleteDeliverableDiskFile(f.stored_name);
+      }
+      store.addFlash(req.appSession, `Hasil project "${removed.title}" berhasil dihapus.`);
+    }
+    return res.redirect(
+      ref
+        ? `/dashboard/?order=${encodeURIComponent(ref)}#manage-deliverables`
+        : '/dashboard/#manage-deliverables'
+    );
+  });
+
+  // Strict authenticated & owner-authorized deliverable file download endpoint
+  app.get('/api/deliverables/files/:fileId/download', (req, res) => {
+    const fileId = String(req.params.fileId ?? '').trim();
+    const check = store.canUserDownloadDeliverableFile(fileId, req.currentUser);
+    if (!check.allowed) {
+      if (check.reason === 'unauthenticated') {
+        return res.status(401).json({ error: 'Silakan login terlebih dahulu untuk mengunduh file.' });
+      }
+      if (check.reason === 'forbidden') {
+        return res.status(403).json({ error: 'Anda tidak memiliki izin untuk mengakses file ini.' });
+      }
+      return res.status(404).json({ error: 'File hasil pekerjaan tidak ditemukan.' });
+    }
+
+    const safePath = resolveSafeUploadPath(check.file.stored_name);
+    if (!safePath || !fs.existsSync(safePath)) {
+      return res.status(404).json({ error: 'File fisik tidak ditemukan di server.' });
+    }
+
+    res.setHeader('Content-Type', check.file.mime_type || 'application/octet-stream');
+    res.setHeader('Content-Disposition', buildContentDisposition(check.file.original_name));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.sendFile(safePath);
+  });
+
+  // User dashboard (strictly scoped to req.currentUser's own orders & deliverables)
   app.get(['/my-dashboard', '/my-dashboard/'], requireLogin, (req, res) => {
     const user = req.currentUser!;
     if (user.is_staff) {
       return res.redirect('/dashboard/');
     }
-    const orders = store.listOrdersByEmail(user.email);
+    const orders = store.listOrdersForUser(user);
+    const deliverables = store.listDeliverablesForUser(user);
+    const summary = store.getUserProjectSummary(user);
+    const orderByRef: Record<string, OrderRecord> = {};
+    for (const ord of orders) {
+      orderByRef[ord.reference.toUpperCase()] = ord;
+    }
     return res.render('website/user_dashboard', {
-      page_title: 'Akun Socialyze',
+      page_title: 'Dashboard Pengguna — SOCIALYZE',
       messages: store.consumeFlashes(req.appSession),
       values: {
         first_name: user.first_name,
@@ -606,6 +1162,9 @@ export function registerRoutes(app: Express): void {
       },
       errors: { first_name: [], last_name: [], email: [], phone: [] },
       orders,
+      deliverables,
+      orderByRef,
+      summary,
     });
   });
 
@@ -617,15 +1176,24 @@ export function registerRoutes(app: Express): void {
     const result = store.validateAndUpdateProfile(user, req.body ?? {});
     if (result.valid) {
       store.addFlash(req.appSession, 'Profil berhasil diperbarui.');
-      return res.redirect('/my-dashboard/');
+      return res.redirect('/my-dashboard/#profil');
     }
-    const orders = store.listOrdersByEmail(user.email);
+    const orders = store.listOrdersForUser(user);
+    const deliverables = store.listDeliverablesForUser(user);
+    const summary = store.getUserProjectSummary(user);
+    const orderByRef: Record<string, OrderRecord> = {};
+    for (const ord of orders) {
+      orderByRef[ord.reference.toUpperCase()] = ord;
+    }
     return res.status(400).render('website/user_dashboard', {
-      page_title: 'Akun Socialyze',
+      page_title: 'Dashboard Pengguna — SOCIALYZE',
       messages: store.consumeFlashes(req.appSession),
       values: result.values,
       errors: result.errors,
       orders,
+      deliverables,
+      orderByRef,
+      summary,
     });
   });
 
@@ -675,7 +1243,9 @@ export function registerRoutes(app: Express): void {
     if (!req.body || typeof req.body !== 'object') {
       return res.status(400).send('JSON tidak valid.');
     }
-    const created = store.createOrder(req.body);
+    const linkedUserId =
+      req.currentUser && !req.currentUser.is_staff ? req.currentUser.id : null;
+    const created = store.createOrder(req.body, linkedUserId);
     if (!created.ok) {
       return res.status(400).json({ error: created.error });
     }
@@ -683,8 +1253,20 @@ export function registerRoutes(app: Express): void {
     const order = created.order;
     store.rememberOrderInSession(req.appSession, order.reference);
 
+    const getReqOrigin = () => {
+      const rawProto = String(req.headers['x-forwarded-proto'] ?? req.protocol ?? 'http')
+        .split(',')[0]
+        .trim()
+        .toLowerCase();
+      const proto = rawProto === 'https' ? 'https' : 'http';
+      const rawHost = String(req.headers['x-forwarded-host'] ?? req.get('host') ?? '')
+        .split(',')[0]
+        .trim();
+      return rawHost && /^[a-z0-9.-]+(?::\d+)?$/i.test(rawHost) ? `${proto}://${rawHost}` : undefined;
+    };
+
     const isMidtransMethod = order.payment_method.toLowerCase().includes('midtrans');
-    const midtransCfg = getMidtransConfig();
+    const midtransCfg = getMidtransConfig(process.env, getReqOrigin());
     const configured = isMidtransConfigured(midtransCfg);
     const keyEnvMismatch = hasMidtransKeyEnvMismatch(midtransCfg);
 
@@ -703,34 +1285,36 @@ export function registerRoutes(app: Express): void {
     } | null = null;
 
     if (isMidtransMethod && configured) {
-      const snap = await createMidtransSnapTransaction(order, midtransCfg);
-      if (snap.ok) {
-        snapToken = snap.token;
-        redirectUrl = snap.redirectUrl;
+      // Primary: Midtrans Core API QRIS — generates official scannable QRIS PNG + qr_string immediately
+      // without Midtrans Snap's third-party iframe WAF blocking the QR image.
+      const qrisCharge = await createMidtransCoreCharge(order, 'qris', midtransCfg);
+      if (qrisCharge.ok && (qrisCharge.qrCodeUrl || qrisCharge.qrString)) {
+        coreCharge = {
+          transactionId: qrisCharge.transactionId,
+          paymentType: qrisCharge.paymentType,
+          expiryTime: qrisCharge.expiryTime,
+          qrCodeUrl: qrisCharge.qrCodeUrl,
+          qrString: qrisCharge.qrString,
+          deeplinkUrl: qrisCharge.deeplinkUrl,
+        };
         store.updateOrderPayment(order.reference, {
-          midtrans_token: snap.token,
-          midtrans_redirect_url: snap.redirectUrl,
-          payment_status: 'Menunggu Pembayaran',
+          payment_status: 'Pending',
+          midtrans_payment_type: qrisCharge.paymentType,
+          midtrans_transaction_id: qrisCharge.transactionId,
         });
       } else {
-        midtransNotice = snap.error;
-        // Try Midtrans Core API QRIS directly as automatic fallback if Snap rejected
-        const qrisCharge = await createMidtransCoreCharge(order, 'qris', midtransCfg);
-        if (qrisCharge.ok) {
-          coreCharge = {
-            transactionId: qrisCharge.transactionId,
-            paymentType: qrisCharge.paymentType,
-            expiryTime: qrisCharge.expiryTime,
-            qrCodeUrl: qrisCharge.qrCodeUrl,
-            qrString: qrisCharge.qrString,
-            deeplinkUrl: qrisCharge.deeplinkUrl,
-          };
-          midtransNotice = '';
+        // Automatic fallback to Midtrans Snap if merchant account doesn't have Core API QRIS enabled
+        const snap = await createMidtransSnapTransaction(order, midtransCfg);
+        if (snap.ok) {
+          snapToken = snap.token;
+          redirectUrl = snap.redirectUrl;
           store.updateOrderPayment(order.reference, {
-            payment_status: 'Pending',
-            midtrans_payment_type: qrisCharge.paymentType,
-            midtrans_transaction_id: qrisCharge.transactionId,
+            midtrans_token: snap.token,
+            midtrans_redirect_url: snap.redirectUrl,
+            payment_status: 'Menunggu Pembayaran',
           });
+        } else {
+          midtransNotice = snap.error || (!qrisCharge.ok ? qrisCharge.error : '');
         }
       }
     }
@@ -972,11 +1556,28 @@ export function registerRoutes(app: Express): void {
 
   // Refresh/check Midtrans payment status for a specific order reference
   app.get('/api/orders/:reference/status/', async (req, res) => {
-    const order = store.getOrderByReference(req.params.reference);
+    const reference = String(req.params.reference || '').trim().toUpperCase();
+    const order = store.getOrderByReference(reference);
+    const cfg = getMidtransConfig();
+
     if (!order) {
+      // On stateless/serverless cold starts without external DB, still query Midtrans directly
+      // so the frontend detects settlement and redirects back to the homepage reliably.
+      if (isMidtransConfigured(cfg) && /^SOC-[A-Z0-9-]+$/i.test(reference)) {
+        const remote = await fetchMidtransTransactionStatus(reference, cfg);
+        if (remote.ok) {
+          const mapped = mapMidtransTransactionStatus(remote.transactionStatus, remote.fraudStatus);
+          return res.json({
+            reference,
+            status: mapped.orderStatus,
+            paymentStatus: mapped.paymentStatus,
+            paymentMethod: 'Midtrans (QRIS / VA / E-Wallet)',
+          });
+        }
+      }
       return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
     }
-    const cfg = getMidtransConfig();
+
     if (
       isMidtransConfigured(cfg) &&
       order.payment_method.toLowerCase().includes('midtrans') &&

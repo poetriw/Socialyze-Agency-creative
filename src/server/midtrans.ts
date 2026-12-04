@@ -16,7 +16,10 @@ export interface MidtransConfig {
   appUrl: string;
 }
 
-export function getMidtransConfig(env: NodeJS.ProcessEnv = process.env): MidtransConfig {
+export function getMidtransConfig(
+  env: NodeJS.ProcessEnv = process.env,
+  requestOrigin?: string
+): MidtransConfig {
   const serverKey = (env.MIDTRANS_SERVER_KEY ?? '').trim();
   const clientKey = (env.MIDTRANS_CLIENT_KEY ?? '').trim();
   const explicitProd = (env.MIDTRANS_IS_PRODUCTION ?? '').trim().toLowerCase();
@@ -26,7 +29,12 @@ export function getMidtransConfig(env: NodeJS.ProcessEnv = process.env): Midtran
     explicitProd === 'true'
       ? !isSandboxKey
       : isProductionKey && !isSandboxKey;
-  const appUrl = (env.APP_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+  const envAppUrl = (env.APP_URL ?? '').trim().replace(/\/+$/, '');
+  const cleanOrigin = (requestOrigin ?? '').trim().replace(/\/+$/, '');
+  const isValidOrigin = /^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(cleanOrigin);
+  const appUrl = isValidOrigin
+    ? cleanOrigin
+    : envAppUrl || 'http://localhost:3000';
   return { serverKey, clientKey, isProduction, appUrl };
 }
 
@@ -126,7 +134,40 @@ export function mapMidtransTransactionStatus(
   return { paymentStatus: 'Menunggu Pembayaran', orderStatus: 'Menunggu konfirmasi' };
 }
 
-export function buildMidtransSnapPayload(order: OrderRecord, appUrl: string) {
+export interface MidtransSnapPayload {
+  transaction_details: {
+    order_id: string;
+    gross_amount: number;
+  };
+  item_details: Array<{
+    id: string;
+    price: number;
+    quantity: number;
+    name: string;
+  }>;
+  customer_details: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    phone: string;
+  };
+  gopay: {
+    enable_callback: boolean;
+    callback_url: string;
+  };
+  callbacks: {
+    finish: string;
+    error: string;
+    pending: string;
+  };
+  enabled_payments?: string[];
+}
+
+export function buildMidtransSnapPayload(
+  order: OrderRecord,
+  appUrl: string,
+  enabledPayments?: string[]
+): MidtransSnapPayload {
   const nameParts = order.name.trim().split(/\s+/);
   const firstName = nameParts[0] || order.name;
   const lastName = nameParts.slice(1).join(' ');
@@ -149,7 +190,10 @@ export function buildMidtransSnapPayload(order: OrderRecord, appUrl: string) {
     name: item.name.slice(0, 50),
   }));
 
-  return {
+  const cleanAppUrl = appUrl.replace(/\/+$/, '');
+  const finishUrl = `${cleanAppUrl}/?payment=finish&order_id=${encodeURIComponent(order.reference)}`;
+
+  const payload: MidtransSnapPayload = {
     transaction_details: {
       order_id: order.reference,
       gross_amount: order.total,
@@ -161,10 +205,22 @@ export function buildMidtransSnapPayload(order: OrderRecord, appUrl: string) {
       email: order.email,
       phone: order.phone,
     },
+    gopay: {
+      enable_callback: true,
+      callback_url: finishUrl,
+    },
     callbacks: {
-      finish: `${appUrl}/?payment=finish&order_id=${encodeURIComponent(order.reference)}`,
+      finish: finishUrl,
+      error: `${cleanAppUrl}/?payment=error&order_id=${encodeURIComponent(order.reference)}`,
+      pending: `${cleanAppUrl}/?payment=pending&order_id=${encodeURIComponent(order.reference)}`,
     },
   };
+
+  if (Array.isArray(enabledPayments) && enabledPayments.length > 0) {
+    payload.enabled_payments = enabledPayments;
+  }
+
+  return payload;
 }
 
 export function buildMidtransRequestHeaders(config: MidtransConfig): Record<string, string> {
@@ -194,9 +250,9 @@ export async function createMidtransSnapTransaction(
 
   const { snapApiUrl } = getMidtransEndpoints(config.isProduction);
   const headers = buildMidtransRequestHeaders(config);
-  const payload = buildMidtransSnapPayload(order, config.appUrl);
 
-  try {
+  const attemptSnap = async (enabledPayments?: string[]) => {
+    const payload = buildMidtransSnapPayload(order, config.appUrl, enabledPayments);
     let response = await fetch(snapApiUrl, {
       method: 'POST',
       headers,
@@ -231,22 +287,46 @@ export async function createMidtransSnapTransaction(
       // Non-JSON response
     }
 
-    if (!response.ok || !data.token) {
+    return { response, rawText, data };
+  };
+
+  try {
+    // Prioritize opening Snap directly on QRIS ('gopay' renders GoPay QRIS immediately without BCA VA menu),
+    // with automatic fallback to 'other_qris' and then all enabled merchant payment methods.
+    const channelAttempts: Array<string[] | undefined> = [
+      ['gopay'],
+      ['other_qris'],
+      undefined,
+    ];
+
+    let lastError = 'Gagal membuat transaksi Midtrans.';
+    for (const channels of channelAttempts) {
+      const { response, rawText, data } = await attemptSnap(channels);
+      if (response.ok && data.token) {
+        return {
+          ok: true,
+          token: data.token,
+          redirectUrl: data.redirect_url ?? '',
+        };
+      }
+
       const msg = Array.isArray(data.error_messages) && data.error_messages.length
         ? data.error_messages.join(', ')
         : data.status_message ||
           data.message ||
           data.error ||
           `Midtrans HTTP ${response.status}: ${rawText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 220) || 'Gagal membuat transaksi Midtrans.'}`;
-      console.error('Midtrans Snap API rejected request:', response.status, msg);
-      return { ok: false, error: `Midtrans HTTP ${response.status}: ${msg}` };
+      lastError = `Midtrans HTTP ${response.status}: ${msg}`;
+
+      // Only retry with fallback channels if Midtrans rejected the requested payment channel (HTTP 400)
+      if (response.status !== 400) {
+        console.error('Midtrans Snap API rejected request:', response.status, msg);
+        return { ok: false, error: lastError };
+      }
     }
 
-    return {
-      ok: true,
-      token: data.token,
-      redirectUrl: data.redirect_url ?? '',
-    };
+    console.error('Midtrans Snap API rejected request:', lastError);
+    return { ok: false, error: lastError };
   } catch (err) {
     console.error('Midtrans Snap API error:', err);
     return { ok: false, error: 'Tidak dapat terhubung ke layanan Midtrans.' };
